@@ -79,3 +79,7 @@ models/frozenmodels/
 
 # rocprof workloads
 workloads
+
+# Generated research capability reports
+research/results/*.jsonl
+research/results/*.csv

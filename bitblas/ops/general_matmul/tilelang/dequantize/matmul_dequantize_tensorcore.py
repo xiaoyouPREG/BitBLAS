@@ -96,8 +96,11 @@ class MatmulDequantizeBaseScheduler(MatmulDequantizeBaseParams):
 
         dequant_func = None
 
-        def naive_cast_dequant(x):
-            return x.astype(in_dtype)
+        def naive_cast_dequant(num_bits, x, index, dtype=None, zero=None):
+            # Keep the same callable contract as the packed decoders.  INT8 is
+            # stored directly, so num_bits/index/zero are intentionally unused.
+            del num_bits, index, zero
+            return x.astype(dtype if dtype is not None else in_dtype)
 
         if with_zeros and zeros_mode == "quantized":
             dequant_func = _tir_packed_to_unsigned_convert_with_zeros(storage_type, storage_nbit)

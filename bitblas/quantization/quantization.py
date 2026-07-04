@@ -188,8 +188,14 @@ def _tir_packed_to_signed_convert(storage_type="uint", storage_nbit=8):
     def f_convert(nbit: int, val: tir.PrimExpr, pos: tir.PrimExpr, dtype: str):
         assert val.dtype == storage_dtype, f"{val.dtype} != {storage_dtype}"
         max_int_value = (1 << (nbit - 1))
-        return ((val >> (pos.astype("uint32") * tir.const(nbit, "uint32"))) & tir.const(
-            (1 << nbit) - 1, "uint32")).astype(dtype) - tir.const(max_int_value, dtype)
+        unpacked = ((val >> (pos.astype("uint32") * tir.const(nbit, "uint32"))) & tir.const(
+            (1 << nbit) - 1, "uint32"))
+        # CUTLASS bfloat16 has integer constructors that are ambiguous for the
+        # unsigned expression above.  Cast through float32 to generate an
+        # unambiguous bfloat16 conversion in CUDA.
+        decoded = (unpacked.astype("float32").astype(dtype)
+                   if dtype == "bfloat16" else unpacked.astype(dtype))
+        return decoded - tir.const(max_int_value, dtype)
 
     return f_convert
 
@@ -200,7 +206,10 @@ def _tir_packed_to_unsigned_convert(storage_type="uint", storage_nbit=8):
     def f_convert(nbit: int, val: tvm.tir.PrimExpr, pos: tvm.tir.PrimExpr, dtype: str):
         assert val.dtype == storage_dtype, f"{val.dtype} != {storage_dtype}"
         mask = tvm.tir.const((1 << nbit) - 1, storage_dtype)
-        return ((val >> (pos * nbit).astype(storage_dtype)) & mask).astype(dtype)
+        unpacked = ((val >> (pos * nbit).astype(storage_dtype)) & mask)
+        # See _tir_packed_to_signed_convert for the CUTLASS bfloat16 rationale.
+        return (unpacked.astype("float32").astype(dtype)
+                if dtype == "bfloat16" else unpacked.astype(dtype))
 
     return f_convert
 
