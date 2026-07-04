@@ -1,0 +1,30 @@
+]633;E;echo "# Git remotes";9582a595-f54f-4781-96cc-646183d5ff6c]633;C# Git remotes
+origin	https://github.com/microsoft/BitBLAS.git (fetch)
+origin	https://github.com/microsoft/BitBLAS.git (push)
+
+# Current commit
+commit 7eadc8b1ed5d3bdf0590e71ba07b0d0b86b823ed
+Author:     Yunfan Yang <yangyunfan3514@163.com>
+AuthorDate: Sat Jul 4 15:33:54 2026 +0000
+Commit:     Yunfan Yang <yangyunfan3514@163.com>
+CommitDate: Sat Jul 4 15:33:54 2026 +0000
+
+    docs: update A2000 TileLang migration baseline
+
+# TVM commit
+commit 41edb06ed039944978c671afbd2dde5f22667c83
+Author:     LeiWang1999 <leiwang1999@outlook.com>
+AuthorDate: Fri Dec 20 08:42:51 2024 +0000
+Commit:     LeiWang1999 <leiwang1999@outlook.com>
+CommitDate: Fri Dec 20 08:42:51 2024 +0000
+
+    merge from cy
+
+# CUTLASS commit
+commit a2954a8fdd9a73852f2c1ddea97d0e8a579cfb25
+Author:     Yu Cheng <yu.cheng@pku.edu.cn>
+AuthorDate: Thu Oct 3 09:47:59 2024 +0000
+Commit:     Yu Cheng <yu.cheng@pku.edu.cn>
+CommitDate: Thu Oct 3 09:47:59 2024 +0000
+
+    add more gemm shapes

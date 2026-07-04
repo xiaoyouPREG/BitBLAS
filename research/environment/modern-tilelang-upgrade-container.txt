@@ -1,0 +1,81 @@
+# Container environment
+
+Linux a1f842745eb5 6.8.0-134-generic #134-Ubuntu SMP PREEMPT_DYNAMIC Fri Jun 26 18:43:11 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+PRETTY_NAME="Ubuntu 22.04.3 LTS"
+NAME="Ubuntu"
+VERSION_ID="22.04"
+VERSION="22.04.3 LTS (Jammy Jellyfish)"
+VERSION_CODENAME=jammy
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=jammy
+
+# Python
+Python 3.10.12
+/usr/bin/python
+pip 24.3.1 from /usr/local/lib/python3.10/dist-packages/pip (python 3.10)
+
+# CUDA
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2023 NVIDIA Corporation
+Built on Mon_Apr__3_17:16:06_PDT_2023
+Cuda compilation tools, release 12.1, V12.1.105
+Build cuda_12.1.r12.1/compiler.32688072_0
+Sat Jul  4 16:43:19 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 595.71.05              Driver Version: 595.71.05      CUDA Version: 13.2     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA RTX A2000 Laptop GPU    Off |   00000000:00:10.0 Off |                  N/A |
+|  0%   58C    P8             13W /   60W |      23MiB /   8192MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+
+# PyTorch
+torch: 2.4.1+cu121
+torch CUDA: 12.1
+CUDA available: True
+GPU: NVIDIA RTX A2000 Laptop GPU
+capability: (8, 6)
+
+# TVM
+version: 0.17.dev0
+Python module: /workspace/BitBLAS/3rdparty/tvm/python/tvm/__init__.py
+libraries:
+  /workspace/BitBLAS/3rdparty/tvm/build/libtvm.so
+  /workspace/BitBLAS/3rdparty/tvm/build/libtvm.so
+  /workspace/BitBLAS/3rdparty/tvm/build/libtvm_runtime.so
+  /workspace/BitBLAS/3rdparty/tvm/build/libtvm_runtime.so
+
+# BitBLAS
+version: 0.1.0
+module: /workspace/BitBLAS/bitblas/__init__.py
+
+# Relevant Python packages
+cuda-bindings==13.3.1
+cuda-pathfinder==1.5.6
+cuda-toolkit==13.0.2
+numpy==2.2.6
+nvidia-cuda-cupti==13.0.85
+nvidia-cuda-cupti-cu12==12.1.105
+nvidia-cuda-nvrtc==13.0.88
+nvidia-cuda-nvrtc-cu12==12.1.105
+nvidia-cuda-runtime==13.0.96
+nvidia-cuda-runtime-cu12==12.1.105
+torch==2.4.1+cu121
+torchvision==0.19.1+cu121

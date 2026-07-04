@@ -1,0 +1,464 @@
+]633;E;echo "# TVM and legacy TileLang API inventory";9582a595-f54f-4781-96cc-646183d5ff6c]633;C# TVM and legacy TileLang API inventory
+
+Generated: 2026-07-04T16:46:00+00:00
+
+## Legacy TileLang imports and compilation
+integration/ComposableKernel/test_mfma_fragement_gemm.py:7:from tvm import tl as TL
+integration/ComposableKernel/test_mfma_fragement_gemm.py:8:import tvm.tl.language as T
+integration/ComposableKernel/test_mfma_fragement_gemm.py:98:    mod, params = TL.lower(matmul, target="hip")
+integration/ComposableKernel/test_block_gemm.py:5:from tvm import tl
+integration/ComposableKernel/test_block_gemm.py:74:    import tvm.tl.language as T
+integration/ComposableKernel/test_block_gemm.py:124:    mod, params = tl.lower(program, target="hip")
+testing/python/tilelang/test_tilelang_gemm.py:6:from tvm import tl
+testing/python/tilelang/test_tilelang_gemm.py:29:    import tvm.tl.language as T
+testing/python/tilelang/test_tilelang_gemm.py:84:    mod, params = tl.lower(program)
+testing/python/tilelang/test_tilelang_gemm_s4_mma.py:9:from tvm import tl as TL
+testing/python/tilelang/test_tilelang_gemm_s4_mma.py:10:import tvm.tl.language as T
+testing/python/tilelang/test_tilelang_gemm_s4_mma.py:176:    mod, params = TL.lower(matmul)
+testing/python/tilelang/test_tilelang_gemm_s4_mma.py:371:    mod, params = TL.lower(matmul)
+testing/python/tilelang/test_tilelang_dyanmic_symbolic.py:9:from tvm import tl as TL
+testing/python/tilelang/test_tilelang_dyanmic_symbolic.py:10:import tvm.tl.language as T
+testing/python/tilelang/test_tilelang_dyanmic_symbolic.py:181:    mod, params = TL.lower(matmul)
+testing/python/tilelang/test_tilelang_dyanmic_symbolic.py:220:    import tvm.tl.language as T
+testing/python/tilelang/test_tilelang_dyanmic_symbolic.py:274:    mod, params = TL.lower(program)
+testing/python/tilelang/test_tilelang_dyanmic_symbolic.py:321:    import tvm.tl.language as T
+testing/python/tilelang/test_tilelang_dyanmic_symbolic.py:373:    mod, params = TL.lower(program)
+benchmark/tilelang/benchmark_tilelang_mha.py:3:from tvm import tl
+benchmark/tilelang/benchmark_tilelang_mha.py:4:import tvm.tl.language as T
+benchmark/tilelang/benchmark_tilelang_mha.py:5:from tvm.tl.autotuner import *
+testing/python/tilelang/test_tilelang_dequantize_gemm.py:9:from tvm import tl as TL
+testing/python/tilelang/test_tilelang_dequantize_gemm.py:10:import tvm.tl.language as T
+testing/python/tilelang/test_tilelang_dequantize_gemm.py:48:    import tvm.tl.language as T
+testing/python/tilelang/test_tilelang_dequantize_gemm.py:126:    mod, params = TL.lower(program)
+testing/python/tilelang/test_tilelang_dequantize_gemm.py:370:    mod, params = TL.lower(matmul)
+bitblas/tl/mma_macro_generator.py:4:import tvm.tl.language as T
+testing/python/tilelang/test_tilelang_gemm_simt.py:9:from tvm import tl as TL
+testing/python/tilelang/test_tilelang_gemm_simt.py:10:import tvm.tl.language as T
+testing/python/tilelang/test_tilelang_gemm_simt.py:145:    mod, params = TL.lower(matmul)
+benchmark/tilelang/benchmark_tilelang_matmul.py:2:from tvm import tl
+benchmark/tilelang/benchmark_tilelang_matmul.py:3:import tvm.tl.language as T
+benchmark/tilelang/benchmark_tilelang_matmul.py:4:from tvm.tl.autotuner import *
+testing/python/tilelang/test_tilelang_mfma_macro_gemm.py:8:from tvm import tl as TL
+testing/python/tilelang/test_tilelang_mfma_macro_gemm.py:9:import tvm.tl.language as T
+testing/python/tilelang/test_tilelang_mfma_macro_gemm.py:175:    mod, params = TL.lower(matmul)
+testing/python/tilelang/test_tilelang_flash_atten.py:6:from tvm import tl
+testing/python/tilelang/test_tilelang_flash_atten.py:7:import tvm.tl.language as T
+testing/python/tilelang/test_tilelang_flash_atten.py:8:from tvm.tl.autotuner import *
+testing/python/tilelang/test_tilelang_flash_atten.py:69:    mod, params = tl.lower(tl_prim_func)
+testing/python/tilelang/test_tilelang_flash_atten.py:72:    # TODO Now hack to internal function get the same input, may need to modify 3rdparty:tvm.tl.utils
+testing/python/tilelang/test_tilelang_flash_atten.py:180:    mod, params = tl.lower(kernel())
+testing/python/tilelang/test_tilelang_flash_atten.py:401:    mod, params = tl.lower(kernel())
+bitblas/tl/mma_layout.py:6:import tvm.tl.language as T
+testing/python/tilelang/test_tilelang_amd_gemm.py:6:from tvm import tl
+testing/python/tilelang/test_tilelang_amd_gemm.py:30:    import tvm.tl.language as T
+testing/python/tilelang/test_tilelang_amd_gemm.py:87:    mod, params = tl.lower(program)
+bitblas/ops/general_flashatten/tilelang/flashatten.py:6:import tvm.tl.language as T
+bitblas/base/base_scheduler.py:6:from tvm.tl.transform import Simplify
+testing/python/tilelang/test_simplifier.py:2:from tvm import tl
+testing/python/tilelang/test_simplifier.py:3:import tvm.tl.language as T
+testing/python/tilelang/test_simplifier.py:76:    rt_mod, params = tl.lower(mod.functions_items()[0][1], runtime_only=False)
+bitblas/tl/tuner.py:13:import tvm.tl as tl
+bitblas/tl/tuner.py:125:            rt_mod = tl.lower(tl_prim_func, arch.target, runtime_only=True)
+testing/python/tilelang/test_tilelang_mma_macro_gemm.py:9:from tvm import tl as TL
+testing/python/tilelang/test_tilelang_mma_macro_gemm.py:10:import tvm.tl.language as T
+testing/python/tilelang/test_tilelang_mma_macro_gemm.py:189:    mod, params = TL.lower(matmul)
+testing/python/tilelang/test_tilelang_mma_macro_gemm.py:390:    mod, params = TL.lower(matmul)
+testing/python/tilelang/test_tilelang_mma_macro_gemm.py:567:    mod, params = TL.lower(matmul)
+testing/python/tilelang/test_tilelang_mma_macro_gemm.py:827:    mod, params = TL.lower(matmul)
+testing/python/tilelang/test_tilelang_mma_macro_gemm.py:1038:    mod, params = TL.lower(matmul)
+bitblas/tl/mfma_layout.py:5:import tvm.tl.language as T
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_simt.py:6:import tvm.tl.language as T
+bitblas/ops/operator.py:5:from tvm import tl
+bitblas/ops/operator.py:195:                        rt_mod = tl.lower(
+bitblas/tl/wmma_macro_generator.py:4:import tvm.tl.language as T
+bitblas/tl/mfma_macro_generator.py:4:import tvm.tl.language as T
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_tensorcore_weight_transform.py:5:import tvm.tl.language as T
+bitblas/ops/general_matmul/tilelang/dequantize/gemv_dequantize_simt.py:6:import tvm.tl.language as T
+bitblas/ops/general_matmul/tilelang/dense/gemv_simt.py:6:import tvm.tl.language as T
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_tensorcore_finegrained.py:5:import tvm.tl.language as T
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_tensorcore.py:5:import tvm.tl.language as T
+bitblas/ops/general_matmul/tilelang/dense/matmul_tensorcore.py:5:import tvm.tl.language as T
+testing/python/operators/test_general_matmul_tilelang_impl.py:6:from tvm import tl
+testing/python/operators/test_general_matmul_tilelang_impl.py:50:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_impl.py:108:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_impl.py:167:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:6:from tvm import tl
+testing/python/operators/test_general_matmul_tilelang_kernel.py:55:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:113:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:159:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:221:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:267:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:341:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:398:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:463:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:513:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:592:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:670:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:769:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:853:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:974:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:1082:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:1217:    mod, params = tl.lower(matmul)
+testing/python/operators/test_general_matmul_tilelang_kernel.py:1348:    mod, params = tl.lower(matmul)
+integration/BitNet/int4_kernel/tl_int4xint4_ladder_weight_only.py:9:from tvm import tl as TL
+integration/BitNet/int4_kernel/tl_int4xint4_ladder_weight_only.py:10:import tvm.tl.language as T
+integration/BitNet/int4_kernel/tl_int4xint4_ladder_weight_only.py:189:    mod, params = TL.lower(matmul)
+bitblas/ops/general_matmul/tilelang/dense/matmul_simt.py:5:import tvm.tl.language as T
+integration/BitNet/int4_kernel/tl_int4xint2.py:9:from tvm import tl as TL
+integration/BitNet/int4_kernel/tl_int4xint2.py:10:import tvm.tl.language as T
+integration/BitNet/int4_kernel/tl_int4xint2.py:218:    mod, params = TL.lower(matmul)
+integration/BitNet/int4_kernel/tl_int4xint4.py:7:from tvm import tl as TL
+integration/BitNet/int4_kernel/tl_int4xint4.py:8:import tvm.tl.language as T
+integration/BitNet/int4_kernel/tl_int4xint4.py:172:    mod, params = TL.lower(matmul)
+integration/BitNet/int4_kernel/tl_int4xint2_ladder_weight_only.py:9:from tvm import tl as TL
+integration/BitNet/int4_kernel/tl_int4xint2_ladder_weight_only.py:10:import tvm.tl.language as T
+integration/BitNet/int4_kernel/tl_int4xint2_ladder_weight_only.py:250:    mod, params = TL.lower(matmul)
+integration/BitNet/int4_kernel/tl_int8xint8_ladder_weight_only.py:9:from tvm import tl as TL
+integration/BitNet/int4_kernel/tl_int8xint8_ladder_weight_only.py:10:import tvm.tl.language as T
+integration/BitNet/int4_kernel/tl_int8xint8_ladder_weight_only.py:202:    mod, params = TL.lower(matmul)
+bitblas/utils/rtmod_analysis.py:10:from tvm import tl
+bitblas/utils/rtmod_analysis.py:11:from tvm.tl.engine import is_device_call
+integration/BitNet/int4_kernel/tl_int8xint8.py:8:from tvm import tl as TL
+integration/BitNet/int4_kernel/tl_int8xint8.py:9:import tvm.tl.language as T
+integration/BitNet/int4_kernel/tl_int8xint8.py:184:    mod, params = TL.lower(matmul)
+
+## TVM build, runtime, FFI and cache APIs
+benchmark/dsl/convolution.py:94:        mod_default = tvm.build(sch_default.mod["main"], target="cuda")
+benchmark/dsl/convolution.py:107:    timer_cuda_mod = mod_default.time_evaluator(mod_default.entry_name, arch.device, number=5)
+bitblas/ops/operator.py:10:from tvm.contrib.dlpack import to_pytorch_func
+bitblas/ops/operator.py:109:        self.time_evaluator: Optional[Callable] = None
+bitblas/ops/operator.py:193:                        rt_mod = tvm.build(self.scheduled_ir_module, target=target)
+bitblas/ops/operator.py:216:            rt_mod = tvm.build(self.prim_func, target=target, name=self.name)
+bitblas/ops/operator.py:222:            self.time_evaluator = rt_mod.time_evaluator(
+bitblas/ops/operator.py:224:            self.torch_func = to_pytorch_func(rt_mod)
+bitblas/ops/operator.py:445:        latency = self.time_evaluator(*profile_tensors).mean * 1e3
+bitblas/ops/operator.py:473:            self.time_evaluator = rt_mod.time_evaluator(
+bitblas/ops/operator.py:475:            self.torch_func = to_pytorch_func(rt_mod)
+bitblas/base/utils.py:61:        self.time_evaluator = None
+bitblas/base/utils.py:67:        latency = self.time_evaluator(*profile_tensors).mean * 1e3
+bitblas/base/utils.py:270:            rt_mod = tvm.build(mod, target=arch.target)
+bitblas/base/utils.py:276:        rt_mod.export_library(artifact_path, fcompile=tar)
+bitblas/base/utils.py:303:            rt_mod = tvm.runtime.load_module(artifact_path)
+bitblas/base/utils.py:305:            timer_cuda_mod = rt_mod.time_evaluator(
+bitblas/base/utils.py:307:            cpresult.time_evaluator = timer_cuda_mod
+testing/python/amd/test_matmul_mfma_schedule_trans_b.py:68:        ref_rt_mod = tvm.build(ref_sch.mod, target=target)
+benchmark/dsl/matmul_dequantize_int4.py:238:            mod_default = tvm.build(mod, target="cuda")
+benchmark/dsl/matmul_dequantize_int4.py:248:        timer_cuda_mod = mod_default.time_evaluator(mod_default.entry_name, arch.device, number=5)
+benchmark/dsl/matmul_dequantize_fp.py:168:            mod_default = tvm.build(mod, target="cuda")
+benchmark/dsl/matmul_dequantize_fp.py:178:        timer_cuda_mod = mod_default.time_evaluator(mod_default.entry_name, arch.device, number=5)
+bitblas/relax/transform/apply_fast_tuning.py:124:                normalize_mod_func_ = tvm._ffi.get_global_func("tvm.meta_schedule.normalize_mod")
+benchmark/dsl/matmul_dequantize_int1.py:174:            mod_default = tvm.build(mod, target="cuda")
+benchmark/dsl/matmul_dequantize_int1.py:184:        timer_cuda_mod = mod_default.time_evaluator(mod_default.entry_name, arch.device, number=5)
+benchmark/dsl/matmul.py:106:        mod_default = tvm.build(sch_default.mod["main"], target="cuda")
+benchmark/dsl/matmul.py:113:    timer_cuda_mod = mod_default.time_evaluator(mod_default.entry_name, arch.device, number=5)
+benchmark/dsl/weight_propagate.py:500:            mod_default = tvm.build(mod, target="cuda")
+benchmark/dsl/weight_propagate.py:510:        timer_cuda_mod = mod_default.time_evaluator(mod_default.entry_name, arch.device, number=5)
+benchmark/dsl/matmul_dequantize_af.py:169:            mod_default = tvm.build(mod, target="cuda")
+benchmark/dsl/matmul_dequantize_af.py:179:        timer_cuda_mod = mod_default.time_evaluator(mod_default.entry_name, arch.device, number=5)
+bitblas/cache/operator.py:104:            op_inst.rt_mod.export_library(artifact_path, fcompile=tar)
+bitblas/cache/operator.py:106:            # library does not support export_library
+bitblas/cache/operator.py:158:                    rt_mod = tvm.runtime.load_module(full_path)
+testing/python/type_conversion/test_int4b_fp16_convert.py:190:    ref_func = tvm.build(interleave_func, target="llvm")
+benchmark/gridsearch/grid_search_example.py:126:                rt_mod = tvm.build(sch.mod, target=target)
+benchmark/gridsearch/grid_search_example.py:128:            time_evaluator = rt_mod.time_evaluator(rt_mod.entry_name, tvm.cuda(0), number=10)
+benchmark/gridsearch/grid_search_example.py:130:            t = time_evaluator(tvm_a, tvm_b, tvm_c).mean * 1e3
+bitblas/base/analysis.py:8:from tvm._ffi import get_global_func
+testing/python/operators/test_general_matmul_tile_schedule.py:78:        ref_rt_mod = tvm.build(ref_sch.mod, target=target)
+testing/python/operators/test_general_matmul_tile_schedule.py:102:        block_reduce_rt_mod = tvm.build(block_reduce_sch.mod, target=target)
+testing/python/operators/test_general_matmul_tile_schedule.py:178:        block_reduce_rt_mod = tvm.build(block_reduce_sch.mod, target=target)
+testing/python/operators/test_general_matmul_tile_schedule.py:291:        ref_rt_mod = tvm.build(ref_sch.mod, target=target)
+testing/python/operators/test_general_matmul_tile_schedule.py:315:        block_reduce_rt_mod = tvm.build(block_reduce_sch.mod, target=target)
+testing/python/operators/test_general_matmul_tile_schedule.py:432:        rt_mod = tvm.build(block_reduce_sch.mod, target=target)
+testing/python/operators/test_general_matmul_tile_schedule.py:515:    from tvm.contrib.dlpack import to_pytorch_func
+testing/python/operators/test_general_matmul_tile_schedule.py:517:    torch_func = to_pytorch_func(rt_mod)
+bitblas/utils/tensor_adapter.py:12:from tvm._ffi.base import _LIB, c_str
+bitblas/utils/tensor_adapter.py:13:from tvm._ffi._ctypes.types import TVMValue, check_call
+bitblas/utils/tensor_adapter.py:14:from tvm._ffi.runtime_ctypes import (
+bitblas/tl/tuner.py:40:        self.time_evaluator = None
+bitblas/tl/tuner.py:46:        latency = self.time_evaluator(*profile_tensors).mean * 1e3
+bitblas/tl/tuner.py:131:        rt_mod.export_library(artifact_path, fcompile=tar)
+bitblas/tl/tuner.py:154:                rt_mod = tvm.runtime.load_module(artifact_path)
+bitblas/tl/tuner.py:156:                timer_cuda_mod = rt_mod.time_evaluator(
+bitblas/tl/tuner.py:158:                cpresult.time_evaluator = timer_cuda_mod
+bitblas/utils/weight_propagate.py:6:from tvm.contrib.dlpack import to_pytorch_func
+bitblas/utils/weight_propagate.py:30:    rt_mod = tvm.build(func, target="llvm", name="permutate")
+bitblas/utils/weight_propagate.py:32:    torch_func = to_pytorch_func(rt_mod)
+bitblas/gpu/intrin/hip.py:7:from tvm._ffi import register_func
+
+## All core BitBLAS TVM imports
+bitblas/quantization/quantization.py:24:from bitblas import tvm
+bitblas/quantization/quantization.py:25:from tvm import tir
+bitblas/__init__.py:88:# Handle TVM_IMPORT_PYTHON_PATH to import tvm from the specified path
+bitblas/__init__.py:135:import tvm as tvm  # noqa: E402
+bitblas/ops/impl/matmul_dequantize_impl.py:4:from bitblas import tvm
+bitblas/ops/impl/matmul_dequantize_impl.py:5:from tvm import te, DataType
+bitblas/ops/impl/matmul_dequantize_impl.py:6:from tvm.tir import IndexMap
+bitblas/ops/impl/batch_matmul_impl.py:4:from bitblas import tvm
+bitblas/ops/impl/batch_matmul_impl.py:5:from tvm import te
+bitblas/ops/impl/matmul_splitk_impl.py:4:from bitblas import tvm
+bitblas/ops/impl/matmul_splitk_impl.py:5:from tvm import te
+bitblas/ops/impl/ladder_permutate_impl.py:5:from tvm import te, IRModule, DataType
+bitblas/ops/impl/ladder_permutate_impl.py:6:from tvm.tir import IndexMap
+bitblas/ops/impl/lop3_permutate_impl.py:4:from tvm import DataType
+bitblas/ops/impl/lop3_permutate_impl.py:5:from tvm import IRModule
+bitblas/ops/impl/lop3_permutate_impl.py:6:from tvm.ir import GlobalVar
+bitblas/ops/impl/lop3_permutate_impl.py:7:from tvm.script import tir as T
+bitblas/ops/impl/matmul_impl.py:4:from bitblas import tvm
+bitblas/ops/impl/matmul_impl.py:5:from tvm import te
+bitblas/ops/lop3_permutate/__init__.py:3:from tvm.target import Target
+bitblas/ops/impl/convolution2d_impl.py:4:from bitblas import tvm
+bitblas/ops/impl/convolution2d_impl.py:5:from tvm import te, tir
+bitblas/ops/impl/matmul_dequantize_splitk_impl.py:4:from bitblas import tvm
+bitblas/ops/impl/matmul_dequantize_splitk_impl.py:5:from tvm import te, DataType
+bitblas/ops/impl/matmul_dequantize_splitk_impl.py:6:from tvm.tir import IndexMap
+bitblas/ops/impl/batch_matmul_dequantize_impl.py:4:from bitblas import tvm
+bitblas/ops/impl/batch_matmul_dequantize_impl.py:5:from tvm import te, DataType
+bitblas/ops/impl/batch_matmul_dequantize_impl.py:6:from tvm.tir import IndexMap
+bitblas/base/utils.py:4:from bitblas import tvm
+bitblas/base/utils.py:6:from tvm.contrib.popen_pool import PopenPoolExecutor, StatusKind
+bitblas/base/utils.py:10:from tvm import tir, IRModule
+bitblas/base/utils.py:11:from tvm.runtime import Module
+bitblas/base/utils.py:12:from tvm.tir import Schedule
+bitblas/base/utils.py:13:from tvm.relax.expr import Function
+bitblas/base/utils.py:272:        from tvm.contrib.tar import tar  # pylint: disable=import-outside-toplevel
+bitblas/base/base_scheduler.py:1:from tvm import te
+bitblas/base/base_scheduler.py:2:from tvm import IRModule
+bitblas/base/base_scheduler.py:3:from tvm.tir import PrimFunc
+bitblas/base/base_scheduler.py:6:from tvm.tl.transform import Simplify
+bitblas/ops/impl/param_permutate_impl.py:6:from tvm import te, IRModule
+bitblas/base/analysis.py:7:from tvm import ir, tir, DataType
+bitblas/base/analysis.py:8:from tvm._ffi import get_global_func
+bitblas/base/analysis.py:9:from tvm.target.target import Target
+bitblas/base/analysis.py:10:from tvm.tir import Schedule, IterVar
+bitblas/base/analysis.py:11:from tvm.tir.schedule import BlockRV
+bitblas/ops/lop3_permutate/lop3_permutate_impl.py:4:from tvm import DataType
+bitblas/ops/lop3_permutate/lop3_permutate_impl.py:5:from tvm import IRModule
+bitblas/ops/lop3_permutate/lop3_permutate_impl.py:6:from tvm.ir import GlobalVar
+bitblas/ops/lop3_permutate/lop3_permutate_impl.py:7:from tvm.script import tir as T
+bitblas/base/schedule_rule.py:24:from tvm import tir
+bitblas/base/schedule_rule.py:25:from tvm.target import Target
+bitblas/cache/operator.py:12:from bitblas import tvm
+bitblas/cache/operator.py:13:from tvm.contrib.tar import tar
+bitblas/gpu/fallback.py:25:from tvm import tir
+bitblas/gpu/fallback.py:26:from tvm.target import Target
+bitblas/base/common_schedules.py:24:from tvm import tir
+bitblas/tl/utils.py:4:from tvm import DataType
+bitblas/gpu/base.py:23:from tvm.target import Target
+bitblas/base/roller/shape_inference/tir.py:5:from tvm.tir.schedule.schedule import BlockRV
+bitblas/base/roller/shape_inference/tir.py:6:from tvm.ir import structural_equal
+bitblas/base/roller/shape_inference/tir.py:7:from tvm import arith, tir
+bitblas/tl/mma_macro_generator.py:4:import tvm.tl.language as T
+bitblas/tl/mma_macro_generator.py:7:from tvm import DataType
+bitblas/tl/mma_macro_generator.py:8:from tvm.tir import PrimExpr
+bitblas/tl/mma_macro_generator.py:9:from tvm.runtime import convert
+bitblas/gpu/reduction.py:24:from tvm import arith, ir, tir
+bitblas/gpu/reduction.py:25:from tvm.target import Target
+bitblas/testing/__init__.py:8:from tvm.testing.utils import *
+bitblas/base/roller/shape_inference/common.py:7:from tvm import arith
+bitblas/gpu/matmul_mfma.py:8:from tvm import tir
+bitblas/ops/general_flashatten/tilelang/flashatten.py:4:from bitblas import tvm as tvm
+bitblas/ops/general_flashatten/tilelang/flashatten.py:6:import tvm.tl.language as T
+bitblas/base/arch/__init__.py:8:from tvm.target import Target
+bitblas/gpu/utils.py:8:from tvm import tir
+bitblas/gpu/utils.py:9:from tvm.target import Target
+bitblas/tl/mma_layout.py:5:from tvm import arith, DataType
+bitblas/tl/mma_layout.py:6:import tvm.tl.language as T
+bitblas/base/arch/cpu.py:4:from bitblas import tvm
+bitblas/base/arch/cpu.py:5:from tvm.target import Target
+bitblas/base/arch/cdna.py:4:from bitblas import tvm
+bitblas/base/arch/cdna.py:5:from tvm.target import Target
+bitblas/base/roller/policy/default.py:10:from bitblas import tvm
+bitblas/tl/tuner.py:4:from bitblas import tvm
+bitblas/tl/tuner.py:10:from tvm import IRModule
+bitblas/tl/tuner.py:11:from tvm.runtime import Module
+bitblas/tl/tuner.py:12:from tvm.tir import Schedule
+bitblas/tl/tuner.py:13:import tvm.tl as tl
+bitblas/tl/tuner.py:127:        from tvm.contrib.tar import tar  # Import the tar module
+bitblas/ops/general_matmul/tilelang/dequantize/base.py:3:from bitblas import tvm as tvm
+bitblas/gpu/matmul_mma_dequantize.py:9:from tvm import tir, DataType
+bitblas/gpu/matmul_mma_dequantize.py:10:from tvm.target import Target
+bitblas/gpu/matmul_mma_dequantize.py:194:        from tvm.tir.tensor_intrin.cuda import (  # pylint: disable=import-outside-toplevel
+bitblas/gpu/matmul_mma_dequantize.py:700:        from tvm.tir.tensor_intrin.cuda import (  # pylint: disable=import-outside-toplevel
+bitblas/gpu/matmul_mma_dequantize.py:1191:        from tvm.tir.tensor_intrin.cuda import (  # pylint: disable=import-outside-toplevel
+bitblas/gpu/matmul_mma_dequantize.py:1779:        from tvm.tir.tensor_intrin.cuda import (  # pylint: disable=import-outside-toplevel
+bitblas/relax/op/interleave_weight.py:3:from tvm.relax.block_builder import BlockBuilder
+bitblas/relax/op/interleave_weight.py:4:from tvm.relax.expr import Call, Expr
+bitblas/relax/op/interleave_weight.py:5:from tvm.relax.transform.legalize_ops.common import register_legalize
+bitblas/ops/general_flashatten/__init__.py:4:from tvm.target import Target
+bitblas/ops/general_matmul/tirscript/matmul_dequantize_impl.py:4:from bitblas import tvm
+bitblas/ops/general_matmul/tirscript/matmul_dequantize_impl.py:5:from tvm import te, DataType
+bitblas/ops/general_matmul/tirscript/matmul_dequantize_impl.py:6:from tvm.tir import IndexMap
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_simt.py:3:from bitblas import tvm as tvm
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_simt.py:4:from tvm import DataType
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_simt.py:5:from tvm.tir import PrimFunc
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_simt.py:6:import tvm.tl.language as T
+bitblas/gpu/matmul_wmma.py:8:from tvm import DataType, tir
+bitblas/gpu/matmul_wmma.py:9:from tvm.target import Target
+bitblas/gpu/matmul_wmma.py:226:        from tvm.tir.tensor_intrin.cuda import (  # pylint: disable=import-outside-toplevel
+bitblas/gpu/matmul_wmma.py:258:        from tvm.tir.tensor_intrin.cuda import (  # pylint: disable=import-outside-toplevel
+bitblas/gpu/matmul_wmma.py:460:        from tvm.tir.tensor_intrin.cuda import (  # pylint: disable=import-outside-toplevel
+bitblas/gpu/matmul_wmma.py:670:        from tvm.tir.tensor_intrin.cuda import (  # pylint: disable=import-outside-toplevel
+bitblas/ops/operator.py:4:from bitblas import tvm
+bitblas/ops/operator.py:5:from tvm import tl
+bitblas/ops/operator.py:6:from tvm import IRModule
+bitblas/ops/operator.py:7:from tvm.runtime.module import Module
+bitblas/ops/operator.py:8:from tvm.target import Target
+bitblas/ops/operator.py:9:from tvm.tir import PrimFunc
+bitblas/ops/operator.py:10:from tvm.contrib.dlpack import to_pytorch_func
+bitblas/ops/general_matmul/__init__.py:3:from bitblas import tvm
+bitblas/ops/general_matmul/__init__.py:4:from tvm import DataType
+bitblas/ops/general_matmul/__init__.py:5:from tvm.target import Target
+bitblas/ops/general_matmul/tirscript/matmul_impl.py:4:from bitblas import tvm
+bitblas/ops/general_matmul/tirscript/matmul_impl.py:5:from tvm import te
+bitblas/base/arch/cuda.py:4:from bitblas import tvm
+bitblas/base/arch/cuda.py:5:from tvm.target import Target
+bitblas/tl/mfma_layout.py:4:from tvm import DataType
+bitblas/tl/mfma_layout.py:5:import tvm.tl.language as T
+bitblas/tl/mfma_layout.py:6:from tvm.runtime import convert
+bitblas/base/roller/policy/tensorcore.py:4:from bitblas import tvm
+bitblas/relax/transform/weight_only_propagate.py:4:from tvm.ir import IRModule
+bitblas/relax/transform/weight_only_propagate.py:5:from tvm.ir.transform import PassContext, module_pass
+bitblas/relax/transform/weight_only_propagate.py:6:from tvm import relax
+bitblas/relax/transform/weight_only_propagate.py:7:from tvm import tir
+bitblas/relax/transform/weight_only_propagate.py:9:from tvm.ir import GlobalVar
+bitblas/relax/transform/weight_only_propagate.py:10:from tvm.tir import IndexMap
+bitblas/relax/transform/weight_only_propagate.py:11:from tvm.target import Target
+bitblas/relax/transform/weight_only_propagate.py:12:from tvm.tir import IterVar
+bitblas/relax/transform/weight_only_propagate.py:13:from tvm.tir.schedule.schedule import BlockRV
+bitblas/relax/transform/weight_only_propagate.py:14:from tvm.relax import PyExprMutator
+bitblas/relax/transform/weight_only_propagate.py:15:from tvm.relax.expr import Call
+bitblas/relax/transform/weight_only_propagate.py:23:from tvm.dlight.base import (
+bitblas/relax/transform/weight_only_propagate.py:118:        from tvm.tir.tensor_intrin.cuda import (  # pylint: disable=import-outside-toplevel
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize.py:3:from bitblas import tvm as tvm
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize.py:5:from tvm.tir import PrimFunc
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_tensorcore_weight_transform.py:3:from bitblas import tvm as tvm
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_tensorcore_weight_transform.py:4:from tvm import DataType
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_tensorcore_weight_transform.py:5:import tvm.tl.language as T
+bitblas/gpu/element_wise.py:8:from tvm import tir
+bitblas/base/roller/hint.py:4:from tvm import DataType
+bitblas/ops/quant_compress/__init__.py:3:from bitblas import tvm as tvm
+bitblas/ops/quant_compress/__init__.py:4:from tvm.target import Target
+bitblas/base/roller/node.py:5:from bitblas import tvm
+bitblas/base/roller/node.py:6:from tvm import tir
+bitblas/base/roller/node.py:7:from tvm.tir import IterVar, PrimFunc
+bitblas/base/roller/node.py:9:from tvm.tir.schedule.schedule import BlockRV
+bitblas/ops/general_matmul_splitk.py:3:from tvm.target import Target
+bitblas/tl/wmma_macro_generator.py:4:import tvm.tl.language as T
+bitblas/tl/wmma_macro_generator.py:6:from tvm import DataType
+bitblas/tl/wmma_macro_generator.py:7:from tvm.tir import PrimExpr
+bitblas/tl/wmma_macro_generator.py:8:from tvm.runtime import convert
+bitblas/relax/transform/annotate_decode_block.py:4:from tvm.ir import IRModule
+bitblas/relax/transform/annotate_decode_block.py:5:from tvm.ir.transform import PassContext, module_pass
+bitblas/relax/transform/annotate_decode_block.py:6:from tvm import tir
+bitblas/relax/transform/annotate_decode_block.py:7:from tvm.tir.schedule import BlockRV
+bitblas/gpu/general_reduction.py:9:from tvm import tir
+bitblas/gpu/general_reduction.py:10:from tvm.target import Target
+bitblas/ops/general_matmul/tilelang/dense/gemv_simt.py:3:from bitblas import tvm as tvm
+bitblas/ops/general_matmul/tilelang/dense/gemv_simt.py:6:import tvm.tl.language as T
+bitblas/ops/general_matmul/tilelang/dense/gemv_simt.py:7:from tvm import DataType
+bitblas/ops/general_matmul/tilelang/dense/gemv_simt.py:8:from tvm.tir import PrimFunc
+bitblas/gpu/matmul_mma.py:8:from tvm import tir, DataType
+bitblas/gpu/matmul_mma.py:9:from tvm.target import Target
+bitblas/gpu/matmul_mma.py:122:        from tvm.tir.tensor_intrin.cuda import (  # pylint: disable=import-outside-toplevel
+bitblas/gpu/matmul_mma.py:364:        from tvm.tir.tensor_intrin.cuda import (  # pylint: disable=import-outside-toplevel
+bitblas/gpu/intrin/hip.py:3:from tvm.runtime import convert
+bitblas/gpu/intrin/hip.py:4:from tvm.tir.expr import Cast, IntImm
+bitblas/gpu/intrin/hip.py:5:from tvm.tir.function import TensorIntrin
+bitblas/gpu/intrin/hip.py:6:from tvm.script import tir as T
+bitblas/gpu/intrin/hip.py:7:from tvm._ffi import register_func
+bitblas/gpu/intrin/hip.py:10:from tvm.tir.function import PrimFunc
+bitblas/ops/general_matmul/tilelang/dense/base.py:3:from bitblas import tvm as tvm
+bitblas/ops/ladder_permutate/__init__.py:3:from tvm.target import Target
+bitblas/ops/quant_compress/quant_compress_impl.py:4:from tvm import IRModule
+bitblas/ops/quant_compress/quant_compress_impl.py:5:from tvm.ir import GlobalVar
+bitblas/ops/quant_compress/quant_compress_impl.py:6:from tvm.script import tir as T
+bitblas/ops/general_matmul/tilelang/dequantize/gemv_dequantize_simt.py:3:from bitblas import tvm as tvm
+bitblas/ops/general_matmul/tilelang/dequantize/gemv_dequantize_simt.py:6:import tvm.tl.language as T
+bitblas/ops/general_matmul/tilelang/dequantize/gemv_dequantize_simt.py:7:from tvm import DataType
+bitblas/ops/general_matmul/tilelang/dequantize/gemv_dequantize_simt.py:8:from tvm.tir import PrimFunc
+bitblas/gpu/transpose.py:24:from tvm import arith, tir
+bitblas/gpu/transpose.py:25:from tvm.target import Target
+bitblas/gpu/transpose.py:26:from tvm.tir import Schedule
+bitblas/gpu/transpose.py:27:from tvm.tir.schedule import BlockRV
+bitblas/ops/ladder_permutate/ladder_permutate_impl.py:8:from tvm import te, IRModule, DataType
+bitblas/ops/ladder_permutate/ladder_permutate_impl.py:9:from tvm.tir import IndexMap
+bitblas/tl/mfma_macro_generator.py:4:import tvm.tl.language as T
+bitblas/tl/mfma_macro_generator.py:6:from tvm import DataType
+bitblas/tl/mfma_macro_generator.py:7:from tvm.tir import PrimExpr
+bitblas/tl/mfma_macro_generator.py:8:from tvm.runtime import convert
+bitblas/gpu/gemv.py:28:from tvm import DataType, arith, ir, tir
+bitblas/gpu/gemv.py:29:from tvm.target import Target
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_tensorcore.py:3:from bitblas import tvm as tvm
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_tensorcore.py:4:from tvm import DataType
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_tensorcore.py:5:import tvm.tl.language as T
+bitblas/ops/general_matmul/tilelang/dense/matmul_simt.py:3:from bitblas import tvm as tvm
+bitblas/ops/general_matmul/tilelang/dense/matmul_simt.py:5:import tvm.tl.language as T
+bitblas/ops/general_matmul/tilelang/dense/matmul_simt.py:6:from tvm import DataType
+bitblas/ops/general_matmul/tilelang/dense/matmul_simt.py:7:from tvm.tir import PrimFunc
+bitblas/base/tuner.py:4:from bitblas import tvm
+bitblas/base/tuner.py:6:from tvm import tir, IRModule
+bitblas/base/tuner.py:7:from tvm.tir import PrimFunc
+bitblas/base/tuner.py:13:from tvm.ir.supply import GlobalVarSupply
+bitblas/gpu/intrin/lop3.py:3:from bitblas import tvm
+bitblas/gpu/intrin/lop3.py:4:from tvm.tir.function import TensorIntrin
+bitblas/gpu/intrin/lop3.py:5:from tvm.script import tir as T
+bitblas/ops/general_matmul/tilelang/dense/matmul_wmma.py:3:from bitblas import tvm as tvm
+bitblas/gpu/rmsnorm.py:24:from bitblas import tvm
+bitblas/gpu/rmsnorm.py:25:from tvm import tir
+bitblas/gpu/rmsnorm.py:26:from tvm.tir import Block, BufferStore
+bitblas/gpu/rmsnorm.py:27:from tvm.tir.expr import Cast, BufferLoad, Call
+bitblas/gpu/rmsnorm.py:28:from tvm.target import Target
+bitblas/utils/target_detector.py:7:from tvm.target import Target
+bitblas/utils/target_detector.py:8:from tvm.target.tag import list_tags
+bitblas/gpu/gemv_dequantize.py:6:from tvm.target import Target
+bitblas/gpu/gemv_dequantize.py:7:from tvm.tir.function import PrimFunc
+bitblas/gpu/gemv_dequantize.py:8:from tvm import DataType, tir
+bitblas/utils/rtmod_analysis.py:3:from bitblas import tvm
+bitblas/utils/rtmod_analysis.py:4:from tvm import IRModule
+bitblas/utils/rtmod_analysis.py:5:from tvm.runtime import ndarray
+bitblas/utils/rtmod_analysis.py:6:from tvm.driver import lower
+bitblas/utils/rtmod_analysis.py:7:from tvm.target import Target
+bitblas/utils/rtmod_analysis.py:9:from tvm import tir
+bitblas/utils/rtmod_analysis.py:10:from tvm import tl
+bitblas/utils/rtmod_analysis.py:11:from tvm.tl.engine import is_device_call
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_tensorcore_finegrained.py:3:from bitblas import tvm as tvm
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_tensorcore_finegrained.py:4:from tvm import DataType
+bitblas/ops/general_matmul/tilelang/dequantize/matmul_dequantize_tensorcore_finegrained.py:5:import tvm.tl.language as T
+bitblas/builder/wrapper/tl.py:3:from bitblas import tvm
+bitblas/builder/wrapper/tl.py:5:from tvm import IRModule
+bitblas/relax/transform/apply_fast_tuning.py:12:from bitblas import tvm
+bitblas/relax/transform/apply_fast_tuning.py:13:from tvm import tir
+bitblas/relax/transform/apply_fast_tuning.py:14:from tvm import meta_schedule as ms
+bitblas/relax/transform/apply_fast_tuning.py:15:from tvm.ir import IRModule
+bitblas/relax/transform/apply_fast_tuning.py:16:from tvm.ir.transform import PassContext, module_pass
+bitblas/relax/transform/apply_fast_tuning.py:17:from tvm.target import Target
+bitblas/utils/tensor_adapter.py:3:from bitblas import tvm
+bitblas/utils/tensor_adapter.py:11:from tvm.relay import TensorType
+bitblas/utils/tensor_adapter.py:12:from tvm._ffi.base import _LIB, c_str
+bitblas/utils/tensor_adapter.py:13:from tvm._ffi._ctypes.types import TVMValue, check_call
+bitblas/utils/tensor_adapter.py:14:from tvm._ffi.runtime_ctypes import (
+bitblas/utils/weight_propagate.py:3:from bitblas import tvm
+bitblas/utils/weight_propagate.py:4:from tvm import te
+bitblas/utils/weight_propagate.py:5:from tvm.tir import IndexMap
+bitblas/utils/weight_propagate.py:6:from tvm.contrib.dlpack import to_pytorch_func
+bitblas/ops/general_matmul/tilelang/dense/matmul.py:3:from bitblas import tvm as tvm
+bitblas/ops/general_matmul/tilelang/dense/matmul.py:5:from tvm.tir import PrimFunc
+bitblas/ops/general_matmul/tilelang/dense/matmul_tensorcore.py:3:from bitblas import tvm as tvm
+bitblas/ops/general_matmul/tilelang/dense/matmul_tensorcore.py:4:from tvm import DataType
+bitblas/ops/general_matmul/tilelang/dense/matmul_tensorcore.py:5:import tvm.tl.language as T
+bitblas/gpu/matmul.py:9:from tvm import tir
+bitblas/gpu/matmul.py:10:from tvm.target import Target
+bitblas/gpu/matmul.py:11:from tvm.tir.stmt import ForKind
+bitblas/utils/__init__.py:4:from .tensor_adapter import tvm_tensor_to_torch, lazy_tvm_tensor_to_torch, lazy_torch_to_tvm_tensor  # noqa: F401
+bitblas/utils/__init__.py:11:from tvm import IRModule
+bitblas/utils/__init__.py:12:from tvm.tir import PrimFunc
+bitblas/builder/wrapper/tir.py:3:from bitblas import tvm
+bitblas/builder/wrapper/tir.py:5:from tvm import IRModule
+bitblas/gpu/matmul_analysis.py:9:from tvm import tir
+bitblas/gpu/matmul_analysis.py:10:from tvm.ir import Range
+bitblas/gpu/matmul_analysis.py:11:from tvm.tir import IterVar, PrimExpr, Var, BufferRegion, IndexMap
+bitblas/gpu/matmul_analysis.py:12:from tvm.tir.analysis import undefined_vars
+bitblas/gpu/matmul_analysis.py:13:from tvm.tir.schedule.schedule import BlockRV
+bitblas/gpu/matmul_analysis.py:19:from tvm.target.target import Target
+bitblas/gpu/matmul_analysis.py:20:from tvm.tir.stmt_functor import pre_order_visit
+bitblas/benchmark/operator/__init__.py:11:from bitblas import tvm as tvm

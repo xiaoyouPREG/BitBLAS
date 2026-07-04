@@ -1,0 +1,29 @@
+]633;E;echo "# BitBLAS source snapshot";9582a595-f54f-4781-96cc-646183d5ff6c]633;C# BitBLAS source snapshot
+
+Captured at: 2026-07-04T16:35:30+00:00
+Branch: research/modern-tilelang-stack
+Commit: 7eadc8b1ed5d3bdf0590e71ba07b0d0b86b823ed
+
+## Git status
+## research/modern-tilelang-stack
+?? research/environment/
+
+## Submodules
+ a2954a8fdd9a73852f2c1ddea97d0e8a579cfb25 3rdparty/cutlass (v3.2.2-1-ga2954a8f)
+ 41edb06ed039944978c671afbd2dde5f22667c83 3rdparty/tvm (remotes/origin/upstream)
+ b590a6bfe034ea3a418b7b523e3490956bcb367a 3rdparty/tvm/3rdparty/OpenCL-Headers (v2022.09.30-2-gb590a6b)
+ 4e8810b1a8637695171ed346ce68f6984e585ef4 3rdparty/tvm/3rdparty/cnpy (heads/master)
+ a285d6f9b5c8ada9f306fae9724d6788060e7e2a 3rdparty/tvm/3rdparty/composable_kernel (rocm-5.7.1-589-ga285d6f9b)
+ ff61a49dd1a728a96e9a8434ed408a2a52d73119 3rdparty/tvm/3rdparty/cutlass (v3.2.1-3-gff61a49d)
+ 12e0cc70d7e5c6baeb5fa7e41406e4a08e32e1e6 3rdparty/tvm/3rdparty/cutlass_fpA_intB_gemm (12e0cc7)
+ cc85b64cf676c45f98a17e3a47c0aafcf817f088 3rdparty/tvm/3rdparty/cutlass_fpA_intB_gemm/cutlass (v2.10.0-23-gcc85b64c)
+ e2bdd3bee8cb6501558042633fa59144cc8b7f5f 3rdparty/tvm/3rdparty/dlpack (v0.7)
+ 09511cf9fe5ff103900a5eafb50870dc84cc17c8 3rdparty/tvm/3rdparty/dmlc-core (v0.5-10-g09511cf)
+ 9cd1f42e968a8de7d3af2c7567072e0ad6c8ffed 3rdparty/tvm/3rdparty/flashinfer (9cd1f42e)
+ 40412d85124f7c6f3d88454583c4633e5e10fc8c 3rdparty/tvm/3rdparty/flashinfer/3rdparty/googletest (release-1.8.0-3327-g40412d85)
+ f57aa9c993f4392a76650bc54513f571cd1128c9 3rdparty/tvm/3rdparty/flashinfer/3rdparty/nvbench (old-cmake-144-gf57aa9c)
+ 08f7c7e69f8ea61a0c4151359bc8023be8e9217b 3rdparty/tvm/3rdparty/libbacktrace (heads/master)
+ 55d3603f741eb68e82640ff55ccea4b17dd8053e 3rdparty/tvm/3rdparty/libflash_attn (55d3603)
+ e0aaa3c3b38db9a89c31f04fef91e92123ad5e2e 3rdparty/tvm/3rdparty/libflash_attn/cutlass (v3.2.0-8-ge0aaa3c3)
+ cabe04d6d6b05356fa8f9741704924788f0dd762 3rdparty/tvm/3rdparty/rang (v3.1.0-5-gcabe04d)
+ 36a91576edf633479c78649e050f18dd2ddc8103 3rdparty/tvm/3rdparty/vta-hw (remotes/origin/master-23-g36a9157)

@@ -1,0 +1,51 @@
+name: bitblas
+services:
+  bitblas:
+    build:
+      context: /home/xiaoyou/projects/bitblas
+      dockerfile: Dockerfile
+    container_name: bitblas-research
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities:
+                - gpu
+              driver: nvidia
+              count: 1
+    environment:
+      CUDA_HOME: /usr/local/cuda
+      LD_LIBRARY_PATH: /workspace/BitBLAS/3rdparty/tvm/build:/usr/local/cuda/lib64
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      NVIDIA_VISIBLE_DEVICES: all
+      PYTHONPATH: /workspace/BitBLAS/3rdparty/tvm/python:/workspace/BitBLAS
+      TORCH_CUDA_ARCH_LIST: "8.6"
+      TVM_HOME: /workspace/BitBLAS/3rdparty/tvm
+    image: bitblas-research:cuda12.1
+    init: true
+    networks:
+      default: null
+    shm_size: "4294967296"
+    stdin_open: true
+    tty: true
+    volumes:
+      - type: bind
+        source: /home/xiaoyou/projects/bitblas/BitBLAS
+        target: /workspace/BitBLAS
+        bind: {}
+      - type: bind
+        source: /home/xiaoyou/projects/bitblas/experiments
+        target: /workspace/experiments
+        bind: {}
+      - type: bind
+        source: /home/xiaoyou/projects/bitblas/results
+        target: /workspace/results
+        bind: {}
+      - type: bind
+        source: /home/xiaoyou/projects/bitblas/cache
+        target: /root/.cache
+        bind: {}
+    working_dir: /workspace/BitBLAS
+networks:
+  default:
+    name: bitblas_default

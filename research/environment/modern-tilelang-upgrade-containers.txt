@@ -1,0 +1,4 @@
+NAME               IMAGE                       COMMAND                  SERVICE   CREATED        STATUS        PORTS
+bitblas-research   bitblas-research:cuda12.1   "/opt/nvidia/nvidia_…"   bitblas   28 hours ago   Up 28 hours   
+CONTAINER           REPOSITORY          TAG                 PLATFORM            IMAGE ID            SIZE                CREATED
+bitblas-research    bitblas-research    cuda12.1            linux/amd64         5abad15db727        4.28GB              28 hours ago
