@@ -1,9 +1,13 @@
-# BitBLAS TileLang capability baseline: RTX A2000
+# BitBLAS TileLang migration baseline: RTX A2000
+
+> Primary objective: preserve functional correctness while migrating BitBLAS paths to modern
+> TileLang. Performance evaluation and optimization are deferred until migration coverage is
+> stable.
 
 ## Environment
 
 - Date: 2026-07-04
-- Git commit: `1082fbf67`
+- Git commit: `430417c95`
 - Branch: `research/tilelang-backend`
 - BitBLAS: 0.1.0
 - GPU: NVIDIA RTX A2000 Laptop GPU
@@ -16,16 +20,15 @@
 
 Source report:
 
-- `research/results/tilelang-capability-20260704T133957Z.csv`
-- `research/results/tilelang-capability-20260704T133957Z.jsonl`
+- `research/results/tilelang-capability-20260704T144319Z.csv`
+- `research/results/tilelang-capability-20260704T144319Z.jsonl`
 
 ## Summary
 
-- Configuration construction: 12/12
-- TileLang scheduler selection: 12/12
-- CUDA code generation: 11/12
-- End-to-end correctness: 11/12
-- CUDA-event latency measured: 11/12
+- Configuration construction: 16/16
+- TileLang scheduler selection: 16/16
+- CUDA code generation: 16/16
+- End-to-end correctness: 16/16
 
 ## Results
 
@@ -37,68 +40,49 @@ Source report:
 | `int8_int8_m128` | INT8×INT8 | M=128 | MatmulScheduler | PASS | PASS | 0 |
 | `fp16_int4_m1` | FP16×INT4 | M=1 | MatmulDequantizeScheduler | PASS | PASS | 0.0625 |
 | `fp16_int4_m128` | FP16×INT4 | M=128 | MatmulDequantizeScheduler | PASS | PASS | 0.1875 |
+| `fp16_int8_m1` | FP16×INT8 | M=1 | MatmulDequantizeScheduler | PASS | PASS | 0.017578 |
+| `fp16_int8_m128` | FP16×INT8 | M=128 | MatmulDequantizeScheduler | PASS | PASS | 0.062500 |
 | `fp16_int2_m1` | FP16×INT2 | M=1 | MatmulDequantizeScheduler | PASS | PASS | 0.015625 |
 | `fp16_int2_m128` | FP16×INT2 | M=128 | MatmulDequantizeScheduler | PASS | PASS | 0.03125 |
 | `fp16_nf4_m1` | FP16×NF4 | M=1 | MatmulDequantizeScheduler | PASS | PASS | 0.003967 |
-| `bf16_int4_m1` | BF16×INT4 | M=1 | MatmulDequantizeScheduler | **FAIL** | SKIP | — |
+| `bf16_int4_m1` | BF16×INT4 | M=1 | MatmulDequantizeScheduler | PASS | PASS | 0.109375 |
+| `bf16_int4_m128` | BF16×INT4 | M=128 | MatmulDequantizeScheduler | PASS | PASS | 0 |
+| `bf16_uint4_m1` | BF16×UINT4 | M=1 | MatmulDequantizeScheduler | PASS | PASS | 0.191406 |
 | `int8_int4_m1` | INT8×INT4 | M=1 | MatmulDequantizeScheduler | PASS | PASS | 0 |
 | `fp16_uint4_scale_zero_m1` | FP16×UINT4 | M=1 | MatmulDequantizeScheduler | PASS | PASS | 0.03125 |
 
 All passing cases had a mismatch ratio of zero under the current smoke-test tolerances.
 
-## Preliminary kernel latency
+## Fixes included
 
-Latency uses 10 warm-up launches followed by 100 individually timed launches. CUDA Events measure
-GPU elapsed time; transformed weights and output storage are reused. The values exclude weight
-transformation, compilation, and output allocation.
+- Unified the direct INT8 decoder with the common five-argument contract in both SIMT and
+  TensorCore paths.
+- Fixed packed integer to BF16 CUDA generation by casting through FP32.
+- Verified BF16×INT4 for GEMV and GEMM, BF16×UINT4, and FP16×INT8.
+- Regressed the existing FP16×INT4 and FP16×INT2 paths.
 
-| Case | Median (ms) | P95 (ms) | Mean (ms) |
-|---|---:|---:|---:|
-| `fp16_fp16_m1` | 0.053504 | 0.083264 | 0.056990 |
-| `fp16_fp16_m128` | 0.065536 | 0.086688 | 0.067384 |
-| `int8_int8_m1` | 0.067680 | 0.092384 | 0.070636 |
-| `int8_int8_m128` | 0.087152 | 0.107136 | 0.088679 |
-| `fp16_int4_m1` | 0.066768 | 0.088032 | 0.069783 |
-| `fp16_int4_m128` | 0.090576 | 0.110592 | 0.092762 |
-| `fp16_int2_m1` | 0.069680 | 0.098592 | 0.072368 |
-| `fp16_int2_m128` | 0.091008 | 0.111488 | 0.093248 |
-| `fp16_nf4_m1` | 0.056128 | 0.074080 | 0.057611 |
-| `bf16_int4_m1` | — | — | — |
-| `int8_int4_m1` | 0.057344 | 0.078848 | 0.059230 |
-| `fp16_uint4_scale_zero_m1` | 0.059488 | 0.090816 | 0.063688 |
+Detailed BF16 evidence is recorded in `research/bf16-int4-fix.md`.
 
-These are harness-validation results for small `N=K=256` shapes, not final performance claims.
-Final comparisons require larger representative model shapes, repeated process-level runs, and
-legacy BitBLAS/PyTorch baselines under controlled GPU conditions.
+## Scope and limitations
 
-## Confirmed failure: BF16 × INT4
+This baseline proves that these 16 smoke configurations work in the existing BitBLAS TileLang
+backend on SM86. It does not prove complete dtype coverage, every layout and quantization mode,
+Split-K or dynamic-shape coverage, cross-architecture portability, migration to modern TileLang,
+or performance optimality.
 
-The scheduler is selected and a scheduled IRModule is produced, but CUDA compilation fails. The
-generated expression casts an unpacked integer directly to `cutlass::bfloat16_t`:
+The probe still records CUDA-event latency as a harness sanity check. Small-shape latency is not a
+current research objective and will not guide migration decisions. Comparative benchmarking and
+optimization are deferred until functional migration is complete.
 
-```cpp
-B_dequantize_local[v] =
-    ((bfloat16_t)(/* unpacked unsigned int */) - bfloat16_t(8.0f));
-```
+## Migration-focused next actions
 
-NVCC reports an ambiguous/incompatible `cutlass::bfloat16_t` constructor for the integer cast.
-This is a TileLang/code-generation defect in the current BitBLAS implementation, not a PyTorch
-reference failure and not evidence that SM86 lacks BF16 support.
-
-Candidate repair: explicitly cast the unpacked integer through `float` before conversion to BF16,
-then confirm generated CUDA, numerical correctness, and behavior on another SM80+ GPU.
-
-## Probe corrections made during baseline creation
-
-The first run incorrectly classified three integer cases as failures because PyTorch CUDA does not
-implement integer `addmm`, and `torch.rand` cannot generate INT8 tensors. The probe now uses an
-explicit broadcasted INT32 dot product and `torch.randint`. After correction, INT8×INT8 and
-INT8×INT4 pass exactly.
-
-## Next actions
-
-1. Preserve this report as the pre-change baseline.
-2. Reproduce and repair BF16×INT4 in the smallest dequantization primitive.
-3. Add strict dtype-specific tolerances before expanding shapes.
-4. Add legacy BitBLAS and PyTorch latency baselines.
-5. Expand from smoke shapes to the standard shape matrix after the benchmark harness is stable.
+1. Keep this 16-case suite as the regression gate for every migration commit.
+2. Inventory legacy-only and incomplete paths: Split-K, auxiliary transforms, layout restrictions,
+   dynamic shapes, and untested dtype combinations.
+3. Establish an isolated modern TileLang environment without disturbing this working baseline.
+4. Implement a minimal modern-TileLang FP16×FP16 vertical slice.
+5. Add a backend boundary so existing and modern TileLang implementations can coexist.
+6. Migrate FP16×INT4 while preserving `MatmulConfig`, weight transformation, and PyTorch API
+   compatibility.
+7. Expand correctness coverage with each migrated path; perform comparative performance work only
+   after functional migration coverage is stable.
