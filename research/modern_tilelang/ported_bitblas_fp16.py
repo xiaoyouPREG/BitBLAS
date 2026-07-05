@@ -4,9 +4,38 @@ The kernel body intentionally keeps the legacy BitBLAS PrimFunc/Buffer style.
 Only the TileLang import and compilation/runtime entry point are modernized.
 """
 
+import importlib.util
+import sys
+import types
+from pathlib import Path
 import torch
 import tilelang
 import tilelang.language as T
+
+ROOT = Path(__file__).resolve().parents[2]
+BACKENDS_DIR = ROOT / "bitblas" / "backends"
+
+package = types.ModuleType("bitblas.backends")
+package.__path__ = [str(BACKENDS_DIR)]
+sys.modules["bitblas.backends"] = package
+
+base_spec = importlib.util.spec_from_file_location(
+    "bitblas.backends.base",
+    BACKENDS_DIR / "base.py",
+)
+base_module = importlib.util.module_from_spec(base_spec)
+sys.modules["bitblas.backends.base"] = base_module
+base_spec.loader.exec_module(base_module)
+
+tilelang_spec = importlib.util.spec_from_file_location(
+    "bitblas.backends.tilelang",
+    BACKENDS_DIR / "tilelang.py",
+)
+tilelang_module = importlib.util.module_from_spec(tilelang_spec)
+sys.modules["bitblas.backends.tilelang"] = tilelang_module
+tilelang_spec.loader.exec_module(tilelang_module)
+
+ModernTileLangCompiler = tilelang_module.ModernTileLangKernelCompiler
 
 
 M, N, K = 128, 256, 256
@@ -45,13 +74,20 @@ def run():
     b = torch.randn((N, K), device="cuda", dtype=torch.float16)
     expected = a @ b.T
 
-    kernel = tilelang.compile(main, out_idx=[2], target="cuda")
+    from bitblas.backends.tilelang import ModernTileLangKernelCompiler
+
+    compiler = ModernTileLangCompiler()
+    kernel = compiler.compile(
+        main,
+        target="cuda",
+        output_indices=[2],
+    )
     actual = kernel(a, b)
     torch.testing.assert_close(actual, expected, rtol=1e-2, atol=1e-2)
 
     print("tilelang:", tilelang.__version__)
     print("max_abs_error:", (actual - expected).abs().max().item())
-    print("kernel_source_chars:", len(kernel.get_kernel_source()))
+    print("kernel_source_chars:", len(kernel.get_source()))
     print("RESULT: PASS")
 
 
