@@ -1,10 +1,10 @@
 from .base import CompiledKernel, KernelCompiler
-from .tilelang import ModernTileLangCompiledKernel, ModernTileLangCompiler
+from .tilelang import ModernTileLangCompiledKernel, ModernTileLangKernelCompiler
 
 
 __all__ = [
     "CompiledKernel",
     "KernelCompiler",
     "ModernTileLangCompiledKernel",
-    "ModernTileLangCompiler",
+    "ModernTileLangKernelCompiler",
 ]

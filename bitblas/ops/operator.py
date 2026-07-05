@@ -103,6 +103,12 @@ class Operator(object):
         self.config = config
         self.target = target
         self.backend = backend
+        self.kernel_compiler = None
+
+        if self.is_modern_tilelang_backend():
+            from bitblas.backends import ModernTileLangKernelCompiler
+
+            self.kernel_compiler = ModernTileLangKernelCompiler()
 
         self.scheduled_ir_module: Optional[IRModule] = None
         self.rt_mod: Optional[Module] = None
@@ -120,12 +126,15 @@ class Operator(object):
 
         self.kernel_name_generator: Optional[BaseKernelNameGenerator] = (
             self.get_kernel_name_generator())
-        self.lib_generator = LibraryGenerator(self.arch)
+        self.lib_generator = (
+            None if self.is_modern_tilelang_backend() else LibraryGenerator(self.arch))
 
         if self.is_tir_backend():
             self.wrapper = TIRWrapper(self.arch)
-        elif self.is_tilelang_backend():
+        elif self.is_legacy_tilelang_backend():
             self.wrapper = TLWrapper(self.arch)
+        elif self.is_modern_tilelang_backend():
+            self.wrapper = None
         else:
             raise ValueError(f"Unsupported backend: {self.backend}")
 
