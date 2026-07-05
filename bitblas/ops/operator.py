@@ -95,7 +95,7 @@ class Operator(object):
         name,
         config: OperatorConfig,
         target: Target = None,
-        backend: Literal["tir", "tl"] = "tir",
+        backend: Literal["tir", "tl", "tl_legacy", "tl_modern"] = "tir",
     ):
         if isinstance(target, str):
             target = Target(target)
@@ -134,8 +134,16 @@ class Operator(object):
     def is_tir_backend(self):
         return self.backend == "tir"
 
+    def is_legacy_tilelang_backend(self):
+        """Return whether the operator uses the existing tvm.tl backend."""
+        return self.backend in ("tl", "tl_legacy")
+
+    def is_modern_tilelang_backend(self):
+        """Return whether the operator selects the standalone TileLang backend."""
+        return self.backend == "tl_modern"
+
     def is_tilelang_backend(self):
-        return self.backend == "tl"
+        return self.is_legacy_tilelang_backend() or self.is_modern_tilelang_backend()
 
     def get_kernel_name_generator(self) -> Optional[BaseKernelNameGenerator]:
         return DefaultKernelNameGenerator(self.config, self.name)
