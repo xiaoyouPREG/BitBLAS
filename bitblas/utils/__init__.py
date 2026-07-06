@@ -1,15 +1,47 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 from .post_process import match_global_kernel, tensor_replace_dp4a, tensor_remove_make_int4, tensor_remove_make_int2  # noqa: F401
-from .tensor_adapter import tvm_tensor_to_torch, lazy_tvm_tensor_to_torch, lazy_torch_to_tvm_tensor  # noqa: F401
 from .target_detector import get_all_nvidia_targets, auto_detect_nvidia_target  # noqa: F401
-from .rtmod_analysis import get_annotated_device_mod  # noqa: F401
-from .weight_propagate import apply_transform_on_input  # noqa: F401
 
 import subprocess
 from bitblas.common import BITBLAS_DEFAULT_CACHE_PATH
+import tvm
 from tvm import IRModule
-from tvm.tir import PrimFunc
+
+if hasattr(tvm, "tir"):
+    from tvm.tir import PrimFunc
+else:
+    from tvm.tirx import PrimFunc
+
+_TENSOR_ADAPTER_EXPORTS = {
+    "tvm_tensor_to_torch",
+    "lazy_tvm_tensor_to_torch",
+    "lazy_torch_to_tvm_tensor",
+}
+
+_RTMOD_ANALYSIS_EXPORTS = {
+    "get_annotated_device_mod",
+}
+
+_WEIGHT_PROPAGATE_EXPORTS = {
+    "apply_transform_on_input",
+}
+
+
+def __getattr__(name):
+    if name in _TENSOR_ADAPTER_EXPORTS:
+        from . import tensor_adapter
+
+        return getattr(tensor_adapter, name)
+    if name in _RTMOD_ANALYSIS_EXPORTS:
+        from . import rtmod_analysis
+
+        return getattr(rtmod_analysis, name)
+    if name in _WEIGHT_PROPAGATE_EXPORTS:
+        from . import weight_propagate
+
+        return getattr(weight_propagate, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def get_commit_id():

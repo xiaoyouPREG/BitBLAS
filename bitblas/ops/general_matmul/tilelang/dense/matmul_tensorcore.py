@@ -2,7 +2,10 @@
 # Licensed under the MIT License.
 from bitblas import tvm as tvm
 from tvm import DataType
-import tvm.tl.language as T
+try:
+    import tilelang.language as T
+except ModuleNotFoundError:
+    import tvm.tl.language as T
 from typing import Optional, List
 from bitblas.tl.utils import (
     get_mma_micro_size,

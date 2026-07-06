@@ -1,14 +1,18 @@
-from tvm import te
-from tvm import IRModule
-from tvm.tir import PrimFunc
+import tvm
+from tvm import te, IRModule
 from typing import Optional, Union, Callable, List, Dict
 from dataclasses import dataclass, field
-from tvm.tl.transform import Simplify
 from abc import ABC, abstractmethod
 from bitblas.base.arch import TileDevice, is_volta_arch, is_ampere_arch, is_cdna_arch, auto_infer_current_arch
 from bitblas.base.roller.hint import Hint
 from bitblas.tl.base_hint import BaseTLHint
 
+if hasattr(tvm, "tir"):
+    from tvm.tir import PrimFunc
+    from tvm.tl.transform import Simplify
+else:
+    from tvm.tirx import PrimFunc
+    from tilelang.transform import Simplify
 
 # Decorator to simplify the output of a function
 def maybe_simplify(self, func: Callable) -> Callable:
@@ -25,7 +29,7 @@ def maybe_simplify(self, func: Callable) -> Callable:
 @dataclass
 class BaseScheduler(ABC):
 
-    _arch: TileDevice = field(default=auto_infer_current_arch(), init=False, repr=False)
+    _arch: TileDevice = field(default_factory=auto_infer_current_arch, init=False, repr=False)
 
     _enable_simplify: bool = field(default=True, init=False, repr=False)
 

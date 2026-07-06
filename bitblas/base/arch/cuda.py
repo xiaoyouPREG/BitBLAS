@@ -111,7 +111,12 @@ class CUDA(TileDevice):
         if isinstance(target, str):
             target = tvm.target.Target(target)
         self.target = target
-        self.sm_version = check_sm_version(self.target.arch)
+        target_arch = getattr(self.target, "arch", None)
+        if target_arch is None:
+            target_arch = self.target.attrs.get("arch", None)
+        if target_arch is None:
+            raise ValueError(f"Cannot determine CUDA architecture from target: {self.target}")
+        self.sm_version = check_sm_version(str(target_arch))
         device = tvm.runtime.cuda(0)
         if not device.exist:
             raise RuntimeError("Cannot find cuda device 0.")
@@ -124,7 +129,12 @@ class CUDA(TileDevice):
         self.reg_cap: int = 65536
         self.max_smem_usage: int = 2 * self.smem_cap
         self.sm_partition: int = 4
-        self.l2_cache_size_bytes: int = target.l2_cache_size_bytes
+        l2_cache_size_bytes = getattr(target, "l2_cache_size_bytes", None)
+        if l2_cache_size_bytes is None:
+            l2_cache_size_bytes = target.attrs.get("l2_cache_size_bytes", None)
+        if l2_cache_size_bytes is None:
+            l2_cache_size_bytes = device.l2_cache_size_bytes
+        self.l2_cache_size_bytes: int = int(l2_cache_size_bytes)
         # the number of transaction size in bytes
         self.transaction_size: List[int] = [32, 128]  # in bytes
         # bandwidth in MB/s, will be used for recommend basic tile size

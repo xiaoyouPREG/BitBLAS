@@ -7,6 +7,62 @@ import warnings
 import functools
 import logging
 from tqdm import tqdm
+from importlib import import_module
+
+
+_LAZY_EXPORTS = {
+    "fast_tune": (
+        ".base.tuner",
+        "fast_tune",
+    ),
+    "fast_tune_with_dynamic_range": (
+        ".base.tuner",
+        "fast_tune_with_dynamic_range",
+    ),
+    "ApplyDefaultSchedule": (
+        ".relax",
+        "ApplyDefaultSchedule",
+    ),
+    "ApplyFastTuning": (
+        ".relax",
+        "ApplyFastTuning",
+    ),
+    "apply_transform_on_input": (
+        ".utils",
+        "apply_transform_on_input",
+    ),
+    "MatmulConfigWithSplitK": (
+        ".ops.general_matmul_splitk",
+        "MatmulConfigWithSplitK",
+    ),
+    "MatmulWithSplitK": (
+        ".ops.general_matmul_splitk",
+        "MatmulWithSplitK",
+    ),
+    "FlashAttenConfig": (
+        ".ops.general_flashatten",
+        "FlashAttenConfig",
+    ),
+    "FlashAtten": (
+        ".ops.general_flashatten",
+        "FlashAtten",
+    ),
+    "Linear": (
+        ".module",
+        "Linear",
+    ),
+}
+
+
+def __getattr__(name):
+    if name not in _LAZY_EXPORTS:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+    module_name, attribute_name = _LAZY_EXPORTS[name]
+    module = import_module(module_name, __name__)
+    value = getattr(module, attribute_name)
+    globals()[name] = value
+    return value
 
 
 class TqdmLoggingHandler(logging.Handler):
@@ -88,10 +144,19 @@ TL_TEMPLATE_NOT_FOUND_MESSAGE = ("TileLang is not installed or found in the expe
 # Handle TVM_IMPORT_PYTHON_PATH to import tvm from the specified path
 TVM_IMPORT_PYTHON_PATH = os.environ.get("TVM_IMPORT_PYTHON_PATH", None)
 
+_using_external_tilelang = False
+if TVM_IMPORT_PYTHON_PATH is None:
+    try:
+        import tilelang as _tilelang  # noqa: F401
+
+        _using_external_tilelang = True
+    except ModuleNotFoundError:
+        pass
+
 if TVM_IMPORT_PYTHON_PATH is not None:
     os.environ["PYTHONPATH"] = (TVM_IMPORT_PYTHON_PATH + ":" + os.environ.get("PYTHONPATH", ""))
     sys.path.insert(0, TVM_IMPORT_PYTHON_PATH + "/python")
-else:
+elif not _using_external_tilelang:
     # remove the existing tvm path in PYTHONPATH
     def remove_tvm_path(path):
         return "tvm" in path
@@ -135,7 +200,6 @@ if os.environ.get("TL_CUTLASS_PATH", None) is None:
 import tvm as tvm  # noqa: E402
 from .base import (
     TileDevice,  # noqa: F401
-    fast_tune,  # noqa: F401
     BlockInfo,  # noqa: F401
     IterInfo,  # noqa: F401
     ScheduleRule,  # noqa: F401
@@ -143,14 +207,7 @@ from .base import (
     try_inline,  # noqa: F401
     try_inline_contiguous_spatial,  # noqa: F401
 )
-from .relax import (
-    ApplyDefaultSchedule,  # noqa: F401
-    ApplyFastTuning,  # noqa: F401
-)
-from .utils import auto_detect_nvidia_target, apply_transform_on_input  # noqa: F401
+from .utils import auto_detect_nvidia_target  # noqa: F401
 from .ops.general_matmul import MatmulConfig, Matmul  # noqa: F401
-from .ops.general_matmul_splitk import MatmulConfigWithSplitK, MatmulWithSplitK  # noqa: F401
-from .ops.general_flashatten import FlashAttenConfig, FlashAtten  # noqa: F401
-from .module import Linear  # noqa: F401
 
 from .version import __version__  # noqa: F401

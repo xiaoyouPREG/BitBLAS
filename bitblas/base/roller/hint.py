@@ -1,11 +1,14 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 """Hint definition for schedule"""
+from __future__ import annotations
 from tvm import DataType
-from typing import Dict, List, Tuple
-from . import PrimFuncNode
+from typing import Dict, List, Tuple, TYPE_CHECKING
 import numpy as np
 from .rasterization import *
+
+if TYPE_CHECKING:
+    from .node import PrimFuncNode
 
 
 class TensorCoreExtraConfig:

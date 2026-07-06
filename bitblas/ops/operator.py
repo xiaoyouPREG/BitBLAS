@@ -1,24 +1,34 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 from abc import ABC, abstractmethod
+from typing import List, Dict, Any, Optional, Tuple, Literal, Callable, Union
 from bitblas import tvm
-from tvm import tl
 from tvm import IRModule
-from tvm.runtime.module import Module
 from tvm.target import Target
-from tvm.tir import PrimFunc
-from tvm.contrib.dlpack import to_pytorch_func
+
+if hasattr(tvm, "tir"):
+    from tvm import tl
+    from tvm.runtime.module import Module
+    from tvm.tir import PrimFunc
+    from tvm.contrib.dlpack import to_pytorch_func
+    from bitblas.builder.wrapper import TIRWrapper, TLWrapper
+    from bitblas.builder.lib_generator import LibraryGenerator
+else:
+    tl = None
+    Module = Any
+    TIRWrapper = None
+    TLWrapper = None
+    LibraryGenerator = None
+    from tvm.tirx import PrimFunc
+
+    to_pytorch_func = None
 import bitblas
 import ctypes
-from typing import List, Dict, Any, Optional, Tuple, Literal, Callable, Union
 import numpy as np
 from copy import deepcopy
 from bitblas.base.base_scheduler import BaseScheduler
-from bitblas.base.tuner import fast_tune, fast_tune_with_dynamic_range
 from bitblas.base.arch import get_arch, TileDevice, is_cuda_arch, is_cdna_arch, is_cpu_arch
 from bitblas.base.roller.hint import Hint
-from bitblas.builder.wrapper import TIRWrapper, TLWrapper
-from bitblas.builder.lib_generator import LibraryGenerator
 from bitblas.common import MAX_ERROR_MESSAGE_LENGTH
 from bitblas.utils import retrieve_func_from_module
 from dataclasses import dataclass

@@ -21,9 +21,14 @@
 """A lightweight wrapper on an arbitrary function that can be used to schedule a TIR PrimFunc."""
 from typing import Callable, List, Union
 
-from tvm import tir
+import tvm
 from tvm.target import Target
 
+if hasattr(tvm, "tir"):
+    from tvm.tir import PrimFunc, Schedule
+else:
+    from tvm.tirx import PrimFunc
+    from tvm.s_tir import Schedule
 
 class ScheduleRule:  # pylint: disable=too-few-public-methods
     """A thin wrapper on an arbitrary function that can be used to schedule a TIR PrimFunc.
@@ -38,15 +43,15 @@ class ScheduleRule:  # pylint: disable=too-few-public-methods
 
     def apply(
         self,
-        func: tir.PrimFunc,
+        func: PrimFunc,
         target: Target,
         tunable: bool,
-    ) -> Union[None, tir.Schedule, List[tir.Schedule]]:
+    ) -> Union[None, Schedule, List[Schedule]]:
         """Apply the ScheduleRule to the given PrimFunc.
 
         Parameters
         ----------
-        func : tir.PrimFunc
+        func : PrimFunc
             The PrimFunc to apply the ScheduleRule to.
         target : Target
             The compilation target the schedule is supposed to be built for.
@@ -55,7 +60,7 @@ class ScheduleRule:  # pylint: disable=too-few-public-methods
 
         Returns
         -------
-        results : Union[None, tir.Schedule, List[tir.Schedule]]
+        results : Union[None, Schedule, List[Schedule]]
             Either a Schedule, a list of Schedules, or None, where None means that the rule
             is not applicable to the given PrimFunc.
         """
@@ -63,14 +68,14 @@ class ScheduleRule:  # pylint: disable=too-few-public-methods
 
     def apply_config(
         self,
-        func: tir.PrimFunc,
+        func: PrimFunc,
         config,
     ):
         """Apply the ScheduleRule to the given PrimFunc.
 
         Parameters
         ----------
-        func : tir.PrimFunc
+        func : PrimFunc
             The PrimFunc to apply the ScheduleRule to.
         target : Target
             The compilation target the schedule is supposed to be built for.
@@ -78,7 +83,7 @@ class ScheduleRule:  # pylint: disable=too-few-public-methods
             # todo: Describe the configs
         Returns
         -------
-        results : Union[None, tir.Schedule, List[tir.Schedule]]
+        results : Union[None, Schedule, List[Schedule]]
             Either a Schedule, a list of Schedules, or None, where None means that the rule
             is not applicable to the given PrimFunc.
         """
@@ -90,8 +95,8 @@ class ScheduleRule:  # pylint: disable=too-few-public-methods
     ) -> Callable[
         [
             Callable[
-                [tir.PrimFunc, Target, bool],
-                Union[None, tir.Schedule, List[tir.Schedule]],
+                [PrimFunc, Target, bool],
+                Union[None, Schedule, List[Schedule]],
             ],
         ],
             "ScheduleRule",
@@ -112,7 +117,7 @@ class ScheduleRule:  # pylint: disable=too-few-public-methods
         .. code-block:: python
 
             @ScheduleRule.from_callable("MyRule")
-            def my_rule(func: tir.PrimFunc, target: Target, tunable: bool) -> Union[None, Schedule]
+            def my_rule(func: PrimFunc, target: Target, tunable: bool) -> Union[None, Schedule]
                 # Do something with func and target
         """
 
@@ -122,10 +127,10 @@ class ScheduleRule:  # pylint: disable=too-few-public-methods
 
                 def apply(
                     self,
-                    func: tir.PrimFunc,
+                    func: PrimFunc,
                     target: Target,
                     tunable: bool,
-                ) -> Union[None, tir.Schedule, List[tir.Schedule]]:
+                ) -> Union[None, Schedule, List[Schedule]]:
                     return f(func, target, tunable)
 
             _Rule.__name__ = name

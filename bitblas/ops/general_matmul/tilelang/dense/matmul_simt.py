@@ -2,7 +2,10 @@
 # Licensed under the MIT License.
 from bitblas import tvm as tvm
 from typing import Optional, List
-import tvm.tl.language as T
+try:
+    import tilelang.language as T
+except ModuleNotFoundError:
+    import tvm.tl.language as T
 from tvm import DataType
 from tvm.tir import PrimFunc
 

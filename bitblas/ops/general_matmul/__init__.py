@@ -10,17 +10,9 @@ from bitblas.base.roller.hint import Hint
 from typing import Any, Literal, Optional, Tuple, Union
 from ..operator import OperatorConfig, Operator, OPExecutorCPU, BaseKernelNameGenerator
 from bitblas.base.operator_common import TransformKind, OptimizeStrategy
-from .tirscript.matmul_dequantize_impl import select_implementation as weight_dequantize_implementation
-from .tirscript.matmul_impl import select_implementation as consistent_implementation
-from .tilelang.dense import select_scheduler as consistent_scheduler
-from .tilelang.dequantize import select_scheduler as weight_dequantize_scheduler
-from ...base.utils import tensor_replace_dp4a, tensor_remove_make_int4, tensor_remove_make_int2
 from bitblas.utils import retrieve_func_from_module
 from bitblas.utils.target_detector import auto_detect_nvidia_target
 from dataclasses import dataclass
-from ..ladder_permutate import LadderPermutate, LadderPermutateConfig
-from ..quant_compress import QuantCompress, QuantCompressConfig
-from ..lop3_permutate import LOP3Permutate, LOP3PermutateConfig
 import logging
 import torch
 
@@ -464,6 +456,8 @@ class Matmul(Operator):
     def _assign_ladder_permutate_a(self, target: Target, enable_tuning: bool):
         ladder_permutate_a = None
         if self.propagate_a:
+            from ..ladder_permutate import LadderPermutate, LadderPermutateConfig
+
             # for general purpose, we use propagate_a to control the ladder permutation.
             ladder_permutate_config = LadderPermutateConfig(
                 M=self.M,
@@ -488,6 +482,8 @@ class Matmul(Operator):
         del enable_tuning
 
         if self.propagate_b:
+            from ..ladder_permutate import LadderPermutate, LadderPermutateConfig
+
             # weight transform should be done in the unpacked level
             # otherwise the bit trick should be applied and that is
             # too complex to be implemented in the ladder permutation.
@@ -517,6 +513,8 @@ class Matmul(Operator):
 
         require_compress: bool = self.bit in [1, 2, 4]
         if require_compress:
+            from ..quant_compress import QuantCompress, QuantCompressConfig
+
             quant_compress_config = QuantCompressConfig(
                 M=self.N,
                 N=self.K,
@@ -534,6 +532,8 @@ class Matmul(Operator):
         del target
         del enable_tuning
         if self.fast_decoding:
+            from ..lop3_permutate import LOP3Permutate, LOP3PermutateConfig
+
             assert self.source_format in ["int", "uint"]
             lop3_permutate_config = LOP3PermutateConfig(
                 M=self.N,
@@ -566,6 +566,10 @@ class Matmul(Operator):
 
     def _select_implementation(self):
         if is_native_compute(self.A_dtype, self.W_dtype):
+            from .tirscript.matmul_impl import (
+                select_implementation as consistent_implementation,
+            )
+
             return consistent_implementation(
                 M=self.M,
                 N=self.N,
@@ -579,6 +583,10 @@ class Matmul(Operator):
                 propagate_b=self.propagate_b,
             )
         else:
+            from .tirscript.matmul_dequantize_impl import (
+                select_implementation as weight_dequantize_implementation,
+            )
+
             return weight_dequantize_implementation(
                 M=self.M,
                 N=self.N,
@@ -602,6 +610,8 @@ class Matmul(Operator):
 
     def _select_scheduler(self):
         if is_native_compute(self.A_dtype, self.W_dtype):
+            from .tilelang.dense import select_scheduler as consistent_scheduler
+
             return consistent_scheduler(
                 M=self.M,
                 N=self.N,
@@ -615,6 +625,8 @@ class Matmul(Operator):
                 propagate_b=self.propagate_b,
             )
         else:
+            from .tilelang.dequantize import select_scheduler as weight_dequantize_scheduler
+
             return weight_dequantize_scheduler(
                 M=self.M,
                 N=self.N,
@@ -637,6 +649,12 @@ class Matmul(Operator):
             )
 
     def post_process(self, code: str) -> str:
+        from ...base.utils import (
+            tensor_replace_dp4a,
+            tensor_remove_make_int4,
+            tensor_remove_make_int2,
+        )
+
         code = tensor_replace_dp4a(code)
         code = tensor_remove_make_int4(code)
         code = tensor_remove_make_int2(code)
