@@ -4,11 +4,31 @@
 from typing import List, Optional, Set, Union
 from typing_extensions import Literal
 
-from tvm import ir, tir, DataType
-from tvm._ffi import get_global_func
+import tvm
+from tvm import ir, DataType
 from tvm.target.target import Target
-from tvm.tir import Schedule, IterVar
-from tvm.tir.schedule import BlockRV
+
+try:
+    from tvm._ffi import get_global_func
+except ModuleNotFoundError:
+    from tvm_ffi import get_global_func
+
+if hasattr(tvm, "tir"):
+    from tvm import tir
+    from tvm.tir import Schedule, IterVar
+    from tvm.tir.schedule import BlockRV, LoopRV
+
+    Block = tir.Block
+    _NORMALIZE_PRIM_FUNC = "tir.schedule.NormalizePrimFunc"
+else:
+    from tvm import tirx as tir
+    from tvm import s_tir
+    from tvm.s_tir.schedule import SBlockRV as BlockRV, LoopRV
+
+    Schedule = s_tir.Schedule
+    IterVar = tir.IterVar
+    Block = tir.SBlock
+    _NORMALIZE_PRIM_FUNC = "s_tir.schedule.NormalizePrimFunc"
 
 
 class IterInfo:
@@ -17,14 +37,14 @@ class IterInfo:
     kind: Literal["S", "R", "O"]
     var: tir.Var
     _dom: tir.PrimExpr
-    loop_rv: tir.schedule.LoopRV
+    loop_rv: LoopRV
 
     def __init__(
         self,
         kind: Literal["S", "R", "O"],
         var: tir.Var,
         dom: tir.PrimExpr,
-        loop_rv: tir.schedule.LoopRV,
+        loop_rv: LoopRV,
     ):
         """Construct an IterInfo object."""
         self.kind = kind
@@ -49,14 +69,14 @@ class BlockInfo:
 
     name: str
     iters: List[IterInfo]
-    block_rv: tir.schedule.BlockRV
+    block_rv: BlockRV
     _reduction_block: bool
 
     def __init__(
         self,
         name: str,
         iters: List[IterInfo],
-        block_rv: tir.schedule.BlockRV,
+        block_rv: BlockRV,
         reduction_block: bool = False,
     ):
         """Construct a BlockInfo object."""
@@ -77,7 +97,7 @@ class BlockInfo:
         """Whether the block is injective, i.e. all its iteration domains are injective."""
         return all(k == "S" for k in self.dom_kind())
 
-    def is_elementwise(self, sch: tir.Schedule) -> bool:
+    def is_elementwise(self, sch: Schedule) -> bool:
         """Whether the block is elementwise, i.e. trivial mapping between read/write region"""
 
         def _check_unit_var_range(dom: ir.Range, var: tir.Var) -> bool:
@@ -117,10 +137,10 @@ class BlockInfo:
         return str(self)
 
 
-_normalize_prim_func = get_global_func("tir.schedule.NormalizePrimFunc")
+_normalize_prim_func = get_global_func(_NORMALIZE_PRIM_FUNC)
 
 
-def normalize_prim_func(sch: tir.Schedule) -> Optional[List[BlockInfo]]:
+def normalize_prim_func(sch: Schedule) -> Optional[List[BlockInfo]]:
     """Normalize the primfunc to normal form"""
     try:
         result = _normalize_prim_func(sch)
@@ -204,7 +224,7 @@ def get_root_block(sch: Schedule, func_name: str = "main") -> BlockRV:
     return sch.get_block(block.name_hint)
 
 
-def collect_block_iter_vars_used_in_access_region(block: tir.Block,
+def collect_block_iter_vars_used_in_access_region(block: Block,
                                                   region: List[ir.Range]) -> Set[tir.Var]:
     """Collect the block iter variables used in the access region of a buffer region."""
     tir_vars = set()
@@ -228,7 +248,7 @@ def collect_vars_used_in_prim_expr(expr: tir.PrimExpr) -> Set[tir.Var]:
     return tir_vars
 
 
-def detect_dominant_read(block: tir.Block) -> tir.PrimExpr:
+def detect_dominant_read(block: Block) -> tir.PrimExpr:
     """Detect the dominant read indices in the block."""
     dominant_read = None
     num_read_iters = -1
@@ -243,9 +263,9 @@ def detect_dominant_read(block: tir.Block) -> tir.PrimExpr:
 
 
 def is_broadcast_epilogue(
-    sch: tir.Schedule,
-    block: tir.schedule.BlockRV,
-    epilogue: tir.schedule.BlockRV,
+    sch: Schedule,
+    block: BlockRV,
+    epilogue: BlockRV,
 ) -> bool:
     """Check if the epilogue block is a broadcast pattern"""
     write_buffers = {r.buffer for r in sch.get(block).writes}
@@ -260,8 +280,7 @@ def is_broadcast_epilogue(
     return False
 
 
-def get_reduction_blocks(sch: tir.Schedule,
-                         blocks: List[tir.schedule.BlockRV]) -> List[tir.schedule.BlockRV]:
+def get_reduction_blocks(sch: Schedule, blocks: List[BlockRV]) -> List[BlockRV]:
     # Get the main computation block
     def is_reduction(block: BlockRV) -> bool:
         block_stmt = sch.get(block)
@@ -285,7 +304,7 @@ def get_reduction_blocks(sch: tir.Schedule,
     return reduction_blocks
 
 
-def get_coalesced_veclen(block_stmt: tir.Block, target_bits: int = 128) -> int:
+def get_coalesced_veclen(block_stmt: Block, target_bits: int = 128) -> int:
     # gpu memory prefer 128 bits coalesced access (e.g. four banks)
     # 128 bits
     buffers: List[tir.Buffer] = []
