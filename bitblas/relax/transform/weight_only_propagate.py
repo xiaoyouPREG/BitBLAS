@@ -7,9 +7,11 @@ from tvm import relax
 from tvm import tir
 from enum import Enum
 from tvm.ir import GlobalVar
-from tvm.tir import IndexMap
+try:
+    from tvm.tir import IndexMap, IterVar
+except ImportError:
+    from tvm.tirx import IndexMap, IterVar
 from tvm.target import Target
-from tvm.tir import IterVar
 from tvm.tir.schedule.schedule import BlockRV
 from tvm.relax import PyExprMutator
 from tvm.relax.expr import Call

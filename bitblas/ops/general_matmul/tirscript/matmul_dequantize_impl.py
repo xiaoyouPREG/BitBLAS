@@ -3,17 +3,47 @@
 # pre-transformed tir expression of matmul
 from bitblas import tvm
 from tvm import te, DataType
-from tvm.tir import IndexMap
+try:
+    from tvm.tir import IndexMap
+except ImportError:
+    from tvm.tirx import IndexMap
 from bitblas.base.operator_common import TransformKind
-from bitblas.gpu.matmul_analysis import get_propagate_map
-from bitblas.quantization import (
-    _tir_packed_int_to_int_convert,
-    _tir_packed_to_signed_convert,
-    _tir_packed_to_unsigned_convert,
-    _tir_packed_to_fp4_to_f16,
-    _tir_u8_to_f8_e4m3_to_f16,
-    _tir_packed_to_unsigned_convert_with_zeros,
-)
+
+def _tir_packed_int_to_int_convert(*args, **kwargs):
+    from bitblas.quantization import _tir_packed_int_to_int_convert as impl
+
+    return impl(*args, **kwargs)
+
+
+def _tir_packed_to_signed_convert(*args, **kwargs):
+    from bitblas.quantization import _tir_packed_to_signed_convert as impl
+
+    return impl(*args, **kwargs)
+
+
+def _tir_packed_to_unsigned_convert(*args, **kwargs):
+    from bitblas.quantization import _tir_packed_to_unsigned_convert as impl
+
+    return impl(*args, **kwargs)
+
+
+def _tir_packed_to_fp4_to_f16(*args, **kwargs):
+    from bitblas.quantization import _tir_packed_to_fp4_to_f16 as impl
+
+    return impl(*args, **kwargs)
+
+
+def _tir_u8_to_f8_e4m3_to_f16(*args, **kwargs):
+    from bitblas.quantization import _tir_u8_to_f8_e4m3_to_f16 as impl
+
+    return impl(*args, **kwargs)
+
+
+def _tir_packed_to_unsigned_convert_with_zeros(*args, **kwargs):
+    from bitblas.quantization import _tir_packed_to_unsigned_convert_with_zeros as impl
+
+    return impl(*args, **kwargs)
+
 from typing import Union
 
 
@@ -126,6 +156,7 @@ class MatMulNTDequantizeEmitter:
         l = r = 16  # noqa: E741
         if in_dtype in ["int8", "e4m3_float8", "e5m2_float8"]:
             l, r = 16, 32  # noqa: E741
+        from bitblas.gpu.matmul_analysis import get_propagate_map
         _, inversed_index_map = get_propagate_map(
             trans=False, dtype=in_dtype, matrix_name=matrix_name)
 
@@ -154,6 +185,7 @@ class MatMulNTDequantizeEmitter:
         l = r = 16  # noqa: E741
         if in_dtype in ["int8", "e4m3_float8", "e5m2_float8"]:
             l, r = 16, 32  # noqa: E741
+        from bitblas.gpu.matmul_analysis import get_propagate_map
         _, inversed_index_map = get_propagate_map(
             trans=True, dtype=in_dtype, matrix_name=matrix_name)
         target_dtype = DataType(in_dtype)
@@ -528,6 +560,7 @@ def matmul_nt_dequantize_b_propagate_b(
     if in_dtype in ["int8", "e4m3_float8", "e5m2_float8"]:
         l, r = 16, 32  # noqa: E741
 
+    from bitblas.gpu.matmul_analysis import get_propagate_map
     _, inverse_indexmap = get_propagate_map(trans=True, dtype=in_dtype, matrix_name="B")
     target_dtype = DataType(in_dtype)
     scaling_factor = 1
@@ -714,6 +747,7 @@ def matmul_nt_dequantize_b_propagate_a_propagate_b(
     l = r = 16  # noqa: E741
     if in_dtype in ["int8", "e4m3_float8", "e5m2_float8"]:
         l, r = 16, 32  # noqa: E741
+    from bitblas.gpu.matmul_analysis import get_propagate_map
     _, inversed_index_map = get_propagate_map(trans=False, dtype=in_dtype, matrix_name="A")
     A = te.placeholder((M // l, K // r, l, r), name="A", dtype=in_dtype)
 
@@ -731,6 +765,7 @@ def matmul_nt_dequantize_b_propagate_a_propagate_b(
         name="A_reindex",
     )
 
+    from bitblas.gpu.matmul_analysis import get_propagate_map
     _, inversed_index_map = get_propagate_map(trans=True, dtype=in_dtype, matrix_name="B")
     target_dtype = DataType(in_dtype)
     scaling_factor = 1

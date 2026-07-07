@@ -3,8 +3,19 @@
 from typing import Literal
 from tvm import IRModule
 from tvm.ir import GlobalVar
-from tvm.script import tir as T
+from bitblas import tvm
 
+try:
+    from tvm import IRModule
+except ImportError:
+    IRModule = tvm.IRModule
+
+from tvm.ir import GlobalVar
+
+try:
+    from tvm.script import tir as T
+except ImportError:
+    from tvm.script import tirx as T
 
 # fmt: off
 # TIR interleave weight impl-> 2D implementation

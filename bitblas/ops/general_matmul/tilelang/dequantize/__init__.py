@@ -1,21 +1,48 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from .matmul_dequantize_tensorcore import (
-    MatmulDequantizeBlockScheduler,  # noqa: F401
-)
+from importlib import import_module
 
-from .matmul_dequantize_tensorcore_finegrained import (
-    MatmulDequantizeFineGrainedScheduler,  # noqa: F401
-    MatmulINT4DequantizeFineGrainedScheduler,  # noqa: F401
-)
+_LAZY_EXPORTS = {
+    "MatmulDequantizeBlockScheduler": (
+        ".matmul_dequantize_tensorcore",
+        "MatmulDequantizeBlockScheduler",
+    ),
+    "MatmulDequantizeFineGrainedScheduler": (
+        ".matmul_dequantize_tensorcore_finegrained",
+        "MatmulDequantizeFineGrainedScheduler",
+    ),
+    "MatmulINT4DequantizeFineGrainedScheduler": (
+        ".matmul_dequantize_tensorcore_finegrained",
+        "MatmulINT4DequantizeFineGrainedScheduler",
+    ),
+    "MatmulDequantizeWeightPropagationScheduler": (
+        ".matmul_dequantize_tensorcore_weight_transform",
+        "MatmulDequantizeWeightPropagationScheduler",
+    ),
+    "MatmulINT4DequantizeWeightPropagationScheduler": (
+        ".matmul_dequantize_tensorcore_weight_transform",
+        "MatmulINT4DequantizeWeightPropagationScheduler",
+    ),
+    "MatmulDequantizeScheduler": (
+        ".matmul_dequantize",
+        "MatmulDequantizeScheduler",
+    ),
+}
 
-from .matmul_dequantize_tensorcore_weight_transform import (
-    MatmulDequantizeWeightPropagationScheduler,  # noqa: F401
-    MatmulINT4DequantizeWeightPropagationScheduler,  # noqa: F401
-)
 
-from .matmul_dequantize import MatmulDequantizeScheduler
+def __getattr__(name):
+    if name not in _LAZY_EXPORTS:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+    module_name, attribute_name = _LAZY_EXPORTS[name]
+    module = import_module(module_name, __name__)
+    value = getattr(module, attribute_name)
+    globals()[name] = value
+    return value
+
+
+__all__ = [*_LAZY_EXPORTS, "select_scheduler"]
 
 from bitblas.base.operator_common import TransformKind
 from typing import Union
@@ -59,6 +86,8 @@ def select_scheduler(
         propagate_a = TransformKind(propagate_a)
     if isinstance(propagate_b, int):
         propagate_b = TransformKind(propagate_b)
+
+    from .matmul_dequantize import MatmulDequantizeScheduler
 
     trans_A, trans_B = parse_layout(layout)
     return MatmulDequantizeScheduler(

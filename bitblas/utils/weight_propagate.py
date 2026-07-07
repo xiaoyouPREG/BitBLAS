@@ -2,7 +2,10 @@
 # Licensed under the MIT License.
 from bitblas import tvm
 from tvm import te
-from tvm.tir import IndexMap
+try:
+    from tvm.tir import IndexMap
+except ImportError:
+    from tvm.tirx import IndexMap
 from tvm.contrib.dlpack import to_pytorch_func
 import torch
 

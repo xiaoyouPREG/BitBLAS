@@ -22,7 +22,12 @@
 """TIR computation utilities for quantization."""
 
 from bitblas import tvm
-from tvm import tir
+try:
+    from tvm import tir
+except ImportError:
+    from tvm import tirx as tir
+    if not hasattr(tvm, "tir"):
+        tvm.tir = tir
 
 
 # fmt: off

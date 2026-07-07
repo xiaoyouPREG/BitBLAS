@@ -511,6 +511,9 @@ class Matmul(Operator):
         del target
         del enable_tuning
 
+        if self.is_modern_tilelang_backend():
+            return None
+
         require_compress: bool = self.bit in [1, 2, 4]
         if require_compress:
             from ..quant_compress import QuantCompress, QuantCompressConfig
@@ -740,6 +743,25 @@ class Matmul(Operator):
         return input_tensor
 
     def forward(self, A, W, scale=None, zeros=None, bias=None, output=None) -> Any:
+
+        def _make_dummy_from_kernel_param(param, device):
+            shape = tuple(int(x) for x in param.shape)
+            dtype_name = str(param.dtype)
+
+            if dtype_name == "float16":
+                dtype = torch.float16
+            elif dtype_name == "float32":
+                dtype = torch.float32
+            elif dtype_name == "int8":
+                dtype = torch.int8
+            elif dtype_name == "uint8":
+                dtype = torch.uint8
+            else:
+                raise TypeError(f"Unsupported dummy param dtype: {dtype_name}")
+
+            return torch.empty(shape, dtype=dtype, device=device)
+
+
         if self.is_modern_tilelang_backend():
             if self.compiled_kernel is None:
                 raise RuntimeError("tl_modern kernel has not been compiled.")
@@ -748,21 +770,79 @@ class Matmul(Operator):
             args.append(self.transform_input(A))
             args.append(W)
 
-            if self.lut is not None:
-                args.append(self.lut)
+            if self.bit in [1, 2]:
+                elems_per_byte = 8 // self.bit
+                packed_k = self.K // elems_per_byte
 
-            if scale is not None:
-                args.append(scale)
-            if zeros is not None:
-                args.append(zeros)
+                if self.lut is not None:
+                    args.append(self.lut)
+                else:
+                    args.append(
+                        torch.empty(
+                            (self.N, packed_k),
+                            dtype=self.torch_output_dtype,
+                            device=A.device,
+                        ))
+
+                if scale is not None:
+                    args.append(scale)
+                else:
+                    args.append(torch.empty((self.N, 1), dtype=self.torch_output_dtype, device=A.device))
+
+                args.append(torch.empty((1, packed_k), dtype=torch.int8, device=A.device))
+
+                if zeros is not None:
+                    args.append(zeros)
+                else:
+                    args.append(torch.empty((self.N, 1), dtype=self.torch_output_dtype, device=A.device))
+            elif self.bit == 4:
+                elems_per_byte = 8 // self.bit
+                kernel_params = getattr(self.compiled_kernel._kernel, "params", None)
+                if kernel_params is None or len(kernel_params) < 8:
+                    raise RuntimeError("tl_modern int dequant kernel expects parameter metadata")
+                # params:
+                # 0 A
+                # 1 B
+                # 2 LUT
+                # 3 Scale
+                # 4 Qzeros
+                # 5 Zeros
+                # 6 Bias
+                # 7 C output
+
+                if self.lut is not None:
+                    args.append(self.lut)
+                else:
+                    args.append(_make_dummy_from_kernel_param(kernel_params[2], A.device))
+
+                if scale is not None:
+                    args.append(scale)
+                else:
+                    args.append(_make_dummy_from_kernel_param(kernel_params[3], A.device))
+
+                args.append(_make_dummy_from_kernel_param(kernel_params[4], A.device))
+
+                if zeros is not None:
+                    args.append(zeros)
+                else:
+                    args.append(_make_dummy_from_kernel_param(kernel_params[5], A.device))
+            else:
+                if self.lut is not None:
+                    args.append(self.lut)
+
+                if scale is not None:
+                    args.append(scale)
+                if zeros is not None:
+                    args.append(zeros)
 
             if bias is not None:
                 args.append(bias)
             elif self.with_bias:
                 raise ValueError("bias is required when MatmulConfig.with_bias=True")
+            elif self.bit in [1, 2, 4]:
+                args.append(_make_dummy_from_kernel_param(kernel_params[6], A.device))
             else:
-                bias = torch.empty((self.N,), dtype=self.torch_output_dtype, device=A.device)
-                args.append(bias)
+                args.append(torch.empty((self.N,), dtype=self.torch_output_dtype, device=A.device))
 
             result = self.compiled_kernel(*args)
 

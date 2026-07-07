@@ -16,14 +16,42 @@ from bitblas.ops.general_matmul.tirscript import (
     matmul_dequantize_select_implementation,)
 from bitblas.base.operator_common import QuantizationMemoryStage
 from bitblas.tl.base_hint import BaseTLHint
-from bitblas.quantization import (
-    _tir_packed_int_to_int_convert,
-    _tir_packed_to_signed_convert,
-    _tir_packed_to_unsigned_convert,
-    _tir_packed_to_fp4_to_f16,
-    _tir_u8_to_f8_e4m3_to_f16,
-    _tir_packed_to_unsigned_convert_with_zeros,
-)
+
+def _tir_packed_int_to_int_convert(*args, **kwargs):
+    from bitblas.quantization import _tir_packed_int_to_int_convert as impl
+
+    return impl(*args, **kwargs)
+
+
+def _tir_packed_to_signed_convert(*args, **kwargs):
+    from bitblas.quantization import _tir_packed_to_signed_convert as impl
+
+    return impl(*args, **kwargs)
+
+
+def _tir_packed_to_unsigned_convert(*args, **kwargs):
+    from bitblas.quantization import _tir_packed_to_unsigned_convert as impl
+
+    return impl(*args, **kwargs)
+
+
+def _tir_packed_to_fp4_to_f16(*args, **kwargs):
+    from bitblas.quantization import _tir_packed_to_fp4_to_f16 as impl
+
+    return impl(*args, **kwargs)
+
+
+def _tir_u8_to_f8_e4m3_to_f16(*args, **kwargs):
+    from bitblas.quantization import _tir_u8_to_f8_e4m3_to_f16 as impl
+
+    return impl(*args, **kwargs)
+
+
+def _tir_packed_to_unsigned_convert_with_zeros(*args, **kwargs):
+    from bitblas.quantization import _tir_packed_to_unsigned_convert_with_zeros as impl
+
+    return impl(*args, **kwargs)
+
 
 from .base import MatmulDequantizeBaseParams
 

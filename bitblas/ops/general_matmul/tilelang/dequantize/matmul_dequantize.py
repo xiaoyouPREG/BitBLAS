@@ -1,5 +1,6 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
+from __future__ import annotations
 from bitblas import tvm as tvm
 from typing import Optional, List, Dict
 try:
@@ -18,17 +19,7 @@ from dataclasses import dataclass
 from bitblas.tl.base_hint import BaseTLHint
 
 from .base import MatmulDequantizeBaseParams
-from .gemv_dequantize_simt import GemvDequantizeSIMTScheduler
-from .matmul_dequantize_simt import MatmulDequantizeSIMTScheduler
-from .matmul_dequantize_tensorcore import MatmulDequantizeBlockScheduler
-from .matmul_dequantize_tensorcore_finegrained import (
-    MatmulDequantizeFineGrainedScheduler,
-    MatmulINT4DequantizeFineGrainedScheduler,
-)
-from .matmul_dequantize_tensorcore_weight_transform import (
-    MatmulDequantizeWeightPropagationScheduler,
-    MatmulINT4DequantizeWeightPropagationScheduler,
-)
+from importlib import import_module
 
 import logging
 
@@ -51,19 +42,101 @@ class MatmulDequantizeScheduler(MatmulDequantizeBaseParams):
         MatmulINT4DequantizeWeightPropagationScheduler] = None
 
     def __init__(self, **kwargs):
-        self.gemv_dequantize_simt_scheduler = GemvDequantizeSIMTScheduler(**kwargs)
-        self.matmul_dequantize_simt_scheduler = MatmulDequantizeSIMTScheduler(**kwargs)
-        self.matmul_dequantize_block_scheduler = MatmulDequantizeBlockScheduler(**kwargs)
-        self.matmul_dequantize_fine_grained_scheduler = MatmulDequantizeFineGrainedScheduler(
-            **kwargs)
-        self.matmul_dequantize_weight_propagation_scheduler = MatmulDequantizeWeightPropagationScheduler(
-            **kwargs)
-        self.matmul_int4_dequantize_fine_grain_scheduler = MatmulINT4DequantizeFineGrainedScheduler(
-            **kwargs)
-        self.matmul_int4_dequantize_weight_propagation_scheduler = MatmulINT4DequantizeWeightPropagationScheduler(
-            **kwargs)
+        self._scheduler_kwargs = kwargs
+        self.gemv_dequantize_simt_scheduler = None
+        self.matmul_dequantize_simt_scheduler = None
+        self.matmul_dequantize_block_scheduler = None
+        self.matmul_dequantize_fine_grained_scheduler = None
+        self.matmul_dequantize_weight_propagation_scheduler = None
+        self.matmul_int4_dequantize_fine_grain_scheduler = None
+        self.matmul_int4_dequantize_weight_propagation_scheduler = None
 
         super().__init__(**kwargs)
+
+    def _get_scheduler(self, attribute_name, module_name, class_name):
+        scheduler = getattr(self, attribute_name)
+        if scheduler is None:
+            module = import_module(module_name, __package__)
+            scheduler_cls = getattr(module, class_name)
+            scheduler = scheduler_cls(**self._scheduler_kwargs)
+            if hasattr(self, "_arch"):
+                scheduler.with_arch(self.arch)
+            if self._dynamic_range is not None:
+                scheduler.set_dynamic_range(self._dynamic_range)
+            setattr(self, attribute_name, scheduler)
+        return scheduler
+
+    def _get_gemv_dequantize_simt_scheduler(self):
+        return self._get_scheduler(
+            "gemv_dequantize_simt_scheduler",
+            ".gemv_dequantize_simt",
+            "GemvDequantizeSIMTScheduler",
+        )
+
+    def _get_matmul_dequantize_simt_scheduler(self):
+        return self._get_scheduler(
+            "matmul_dequantize_simt_scheduler",
+            ".matmul_dequantize_simt",
+            "MatmulDequantizeSIMTScheduler",
+        )
+
+    def _get_matmul_dequantize_block_scheduler(self):
+        return self._get_scheduler(
+            "matmul_dequantize_block_scheduler",
+            ".matmul_dequantize_tensorcore",
+            "MatmulDequantizeBlockScheduler",
+        )
+
+    def _get_matmul_dequantize_fine_grained_scheduler(self):
+        return self._get_scheduler(
+            "matmul_dequantize_fine_grained_scheduler",
+            ".matmul_dequantize_tensorcore_finegrained",
+            "MatmulDequantizeFineGrainedScheduler",
+        )
+
+    def _get_matmul_dequantize_weight_propagation_scheduler(self):
+        return self._get_scheduler(
+            "matmul_dequantize_weight_propagation_scheduler",
+            ".matmul_dequantize_tensorcore_weight_transform",
+            "MatmulDequantizeWeightPropagationScheduler",
+        )
+
+    def _get_matmul_int4_dequantize_fine_grain_scheduler(self):
+        return self._get_scheduler(
+            "matmul_int4_dequantize_fine_grain_scheduler",
+            ".matmul_dequantize_tensorcore_finegrained",
+            "MatmulINT4DequantizeFineGrainedScheduler",
+        )
+
+    def _get_matmul_int4_dequantize_weight_propagation_scheduler(self):
+        return self._get_scheduler(
+            "matmul_int4_dequantize_weight_propagation_scheduler",
+            ".matmul_dequantize_tensorcore_weight_transform",
+            "MatmulINT4DequantizeWeightPropagationScheduler",
+        )
+
+    def _iter_schedulers(self, create: bool = False):
+        getters = [
+            self._get_gemv_dequantize_simt_scheduler,
+            self._get_matmul_dequantize_simt_scheduler,
+            self._get_matmul_dequantize_block_scheduler,
+            self._get_matmul_dequantize_fine_grained_scheduler,
+            self._get_matmul_dequantize_weight_propagation_scheduler,
+            self._get_matmul_int4_dequantize_fine_grain_scheduler,
+            self._get_matmul_int4_dequantize_weight_propagation_scheduler,
+        ]
+        attributes = [
+            "gemv_dequantize_simt_scheduler",
+            "matmul_dequantize_simt_scheduler",
+            "matmul_dequantize_block_scheduler",
+            "matmul_dequantize_fine_grained_scheduler",
+            "matmul_dequantize_weight_propagation_scheduler",
+            "matmul_int4_dequantize_fine_grain_scheduler",
+            "matmul_int4_dequantize_weight_propagation_scheduler",
+        ]
+        if create:
+            return [getter() for getter in getters]
+        return [scheduler for scheduler in (getattr(self, name) for name in attributes) if scheduler is not None]
 
     def dispatch_ampere_scheduler(self, arch: TileDevice) -> BaseScheduler:
         M = self.maybe_dynamic(self.M, "m")
@@ -81,17 +154,17 @@ class MatmulDequantizeScheduler(MatmulDequantizeBaseParams):
             if is_tensorcore_supported_precision(in_dtype, accum_dtype, arch):
                 if weight_transform_kind != TransformKind.NonTransform:
                     # INT4 Can be fused into general dequantize
-                    return (self.matmul_int4_dequantize_weight_propagation_scheduler if in_dtype
-                            == "int4" else self.matmul_dequantize_weight_propagation_scheduler)
+                    return (self._get_matmul_int4_dequantize_weight_propagation_scheduler() if in_dtype
+                            == "int4" else self._get_matmul_dequantize_weight_propagation_scheduler())
                 else:
-                    return self.matmul_int4_dequantize_fine_grain_scheduler if in_dtype == "int4" else self.matmul_dequantize_fine_grained_scheduler
+                    return self._get_matmul_int4_dequantize_fine_grain_scheduler() if in_dtype == "int4" else self._get_matmul_dequantize_fine_grained_scheduler()
             else:
                 if in_dtype == "int4":
                     raise ValueError("INT4 is not supported for non-TensorCore architectures")
                 if weight_transform_kind != TransformKind.NonTransform:
                     raise ValueError(
                         "Weight propagation is not supported for non-TensorCore architectures")
-                return self.matmul_dequantize_simt_scheduler
+                return self._get_matmul_dequantize_simt_scheduler()
         else:
             minimal_tensorcore_threshold: List[int, int, int] = ([8, 16, 32] if accum_dtype
                                                                  == "int32" else [8, 16, 16])
@@ -102,16 +175,16 @@ class MatmulDequantizeScheduler(MatmulDequantizeBaseParams):
                 if weight_transform_kind != TransformKind.NonTransform:
                     raise ValueError(
                         "Weight propagation is not supported for non-TensorCore architectures")
-                return self.gemv_dequantize_simt_scheduler
+                return self._get_gemv_dequantize_simt_scheduler()
             elif is_tensorcore_supported_precision(in_dtype, accum_dtype, arch):
                 if self.weight_transform_kind != TransformKind.NonTransform:
                     return (
-                        self.matmul_int4_dequantize_weight_propagation_scheduler
-                    ) if in_dtype == "int4" else self.matmul_dequantize_weight_propagation_scheduler
+                        self._get_matmul_int4_dequantize_weight_propagation_scheduler()
+                    ) if in_dtype == "int4" else self._get_matmul_dequantize_weight_propagation_scheduler()
                 else:
-                    return self.matmul_int4_dequantize_fine_grain_scheduler if in_dtype == "int4" else self.matmul_dequantize_fine_grained_scheduler
+                    return self._get_matmul_int4_dequantize_fine_grain_scheduler() if in_dtype == "int4" else self._get_matmul_dequantize_fine_grained_scheduler()
             else:
-                return self.matmul_dequantize_simt_scheduler
+                return self._get_matmul_dequantize_simt_scheduler()
 
     def dispatch_volta_scheduler(self, arch: TileDevice) -> BaseScheduler:
         M = self.maybe_dynamic(self.M, "m")
@@ -132,19 +205,19 @@ class MatmulDequantizeScheduler(MatmulDequantizeBaseParams):
         if is_dynamic:
             # Dynamic Dispatcher
             if is_tensorcore_supported_precision(in_dtype, accum_dtype, arch):
-                return self.matmul_dequantize_block_scheduler
+                return self._get_matmul_dequantize_block_scheduler()
             else:
-                return self.matmul_dequantize_simt_scheduler
+                return self._get_matmul_dequantize_simt_scheduler()
         else:
             minimal_tensorcore_threshold: List[int, int, int] = [8, 16, 16]
             if (minimal_tensorcore_threshold[0] > M or minimal_tensorcore_threshold[1] > N or
                     minimal_tensorcore_threshold[2] > K):
-                return self.gemv_dequantize_simt_scheduler
+                return self._get_gemv_dequantize_simt_scheduler()
             elif is_tensorcore_supported_precision(in_dtype, accum_dtype, arch):
                 # Fine-grained scheduler (mma) is not supported for Volta
-                return self.matmul_dequantize_block_scheduler
+                return self._get_matmul_dequantize_block_scheduler()
             else:
-                return self.matmul_dequantize_simt_scheduler
+                return self._get_matmul_dequantize_simt_scheduler()
 
     def dispatch_scheduler(self, arch: TileDevice) -> BaseScheduler:
         if is_ampere_arch(arch):
@@ -155,15 +228,7 @@ class MatmulDequantizeScheduler(MatmulDequantizeBaseParams):
             raise ValueError(f"Unsupported architecture: {arch}")
 
     def detect_scheduler_from_hint(self, hint: BaseTLHint) -> BaseScheduler:
-        for scheduler in [
-                self.gemv_dequantize_simt_scheduler,
-                self.matmul_dequantize_simt_scheduler,
-                self.matmul_dequantize_block_scheduler,
-                self.matmul_dequantize_fine_grained_scheduler,
-                self.matmul_dequantize_weight_propagation_scheduler,
-                self.matmul_int4_dequantize_fine_grain_scheduler,
-                self.matmul_int4_dequantize_weight_propagation_scheduler,
-        ]:
+        for scheduler in self._iter_schedulers(create=True):
             try:
                 scheduler_hint_type = scheduler.get_hint_type()
                 if scheduler_hint_type == hint.hint_type:
@@ -225,29 +290,13 @@ class MatmulDequantizeScheduler(MatmulDequantizeBaseParams):
 
     def set_dynamic_range(self, dynamic_range: Dict[str, int]) -> "BaseScheduler":
         super().set_dynamic_range(dynamic_range)
-        for scheduler in [
-                self.gemv_dequantize_simt_scheduler,
-                self.matmul_dequantize_simt_scheduler,
-                self.matmul_dequantize_block_scheduler,
-                self.matmul_dequantize_fine_grained_scheduler,
-                self.matmul_dequantize_weight_propagation_scheduler,
-                self.matmul_int4_dequantize_fine_grain_scheduler,
-                self.matmul_int4_dequantize_weight_propagation_scheduler,
-        ]:
+        for scheduler in self._iter_schedulers(create=False):
             scheduler.set_dynamic_range(dynamic_range)
         return self
 
     def with_arch(self, arch):
         super().with_arch(arch)
-        for scheduler in [
-                self.gemv_dequantize_simt_scheduler,
-                self.matmul_dequantize_simt_scheduler,
-                self.matmul_dequantize_block_scheduler,
-                self.matmul_dequantize_fine_grained_scheduler,
-                self.matmul_dequantize_weight_propagation_scheduler,
-                self.matmul_int4_dequantize_fine_grain_scheduler,
-                self.matmul_int4_dequantize_weight_propagation_scheduler,
-        ]:
+        for scheduler in self._iter_schedulers(create=False):
             scheduler.with_arch(arch)
         return self
 

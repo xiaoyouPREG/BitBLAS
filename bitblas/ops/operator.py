@@ -176,6 +176,38 @@ class Operator(object):
             self._build_runtime_module(target)
         return self.rt_mod.imported_modules[0].get_source() if self.rt_mod else None
 
+    def _infer_output_indices(self, func):
+        params = list(getattr(func, "params", []))
+        buffer_map = getattr(func, "buffer_map", {})
+
+        output_indices = []
+        for idx, param in enumerate(params):
+            buffer = buffer_map.get(param, None)
+            if buffer is None:
+                continue
+
+            names = []
+            for attr in ("name", "name_hint"):
+                if hasattr(buffer, attr):
+                    names.append(str(getattr(buffer, attr)))
+
+            data = getattr(buffer, "data", None)
+            if data is not None:
+                for attr in ("name", "name_hint"):
+                    if hasattr(data, attr):
+                        names.append(str(getattr(data, attr)))
+
+            if any(name in {"C", "Output", "output"} for name in names):
+                output_indices.append(idx)
+
+        if output_indices:
+            return output_indices
+
+        if params:
+            return [len(params) - 1]
+
+        raise RuntimeError("tl_modern cannot infer output indices from PrimFunc")
+
     def _build_runtime_module(self, target: Target):
         """
         Builds the runtime module based on the architecture platform.
@@ -196,27 +228,35 @@ class Operator(object):
         # Initialize rt_mod as None to handle cases where build fails or is skipped
         rt_mod = None
 
-        # Check whether the backend is modern Tilelang
+        # Check whether the backend is modern TileLang.
         if self.is_modern_tilelang_backend():
             self.rt_mod = None
             self.time_evaluator = None
             self.lib_generator = None
-            
-            if self.scheduled_ir_module is None:
-                raise RuntimeError("tl_modern requires scheduled_ir_module before runtime build")
 
-            func = None
-            for _, candidate in self.scheduled_ir_module.functions.items():
-                func = candidate
-                break
+            modern_input = self.scheduled_ir_module
+            if modern_input is None:
+                modern_input = self.prim_func
+
+            if modern_input is None:
+                raise RuntimeError(
+                    "tl_modern requires scheduled_ir_module or prim_func before runtime build")
+
+            if hasattr(modern_input, "functions"):
+                func = None
+                for _, candidate in modern_input.functions.items():
+                    func = candidate
+                    break
+            else:
+                func = modern_input
 
             if func is None:
-                raise RuntimeError("tl_modern cannot find PrimFunc in scheduled_ir_module")
+                raise RuntimeError("tl_modern cannot find PrimFunc to compile")
 
             self.compiled_kernel = self.kernel_compiler.compile(
                 func,
                 target=target,
-                output_indices=[3],
+                output_indices=self._infer_output_indices(func),
             )
             return
 

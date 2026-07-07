@@ -3,7 +3,10 @@
 from bitblas.gpu.matmul_analysis import get_propagate_map
 from typing import Literal
 from tvm import te, IRModule, DataType
-from tvm.tir import IndexMap
+try:
+    from tvm.tir import IndexMap
+except ImportError:
+    from tvm.tirx import IndexMap
 
 
 def select_implementation(

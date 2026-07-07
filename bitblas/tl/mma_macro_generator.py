@@ -165,18 +165,21 @@ class TensorCoreIntrinEmitter(object):
             stride = A_shared_buf.shape[-1]
             tx, _, warp_m = self.extract_thread_binding(thread_bindings)
             for i in T.serial(warp_rows):
+                ldmatrix_offset = get_ldmatrix_offset("A", tx, 0, stride, a_dtype, a_transposed)
+                row_off = ldmatrix_offset // stride
+                col_off = ldmatrix_offset % stride
                 T.ptx_ldmatrix(
-                    a_dtype,
                     T.bool(False),
                     4,
-                    ".b16",
-                    A_local_buf.data,
-                    i * local_size_a,
-                    T.address_of(A_shared_buf[
-                        warp_m * warp_row_tiles + i * micro_size_x,
-                        rk * chunk + ki * micro_size_k,
-                    ]),
-                    get_ldmatrix_offset("A", tx, 0, stride, a_dtype, a_transposed),
+                    T.access_ptr(
+                        A_shared_buf[
+                            warp_m * warp_row_tiles + i * micro_size_x + row_off,
+                            rk * chunk + ki * micro_size_k + col_off,
+                        ],
+                        "r",
+                        extent=8,
+                    ),
+                    T.access_ptr(A_local_buf[i * local_size_a], "w", extent=8),
                 )
 
         return _warp_ldmatrix_a(A_local_buf, A_shared_buf, ki, thread_bindings, rk)
@@ -210,15 +213,14 @@ class TensorCoreIntrinEmitter(object):
                 )
                 B_shared_elem = B_shared_buf[ri, rj]
 
+                ldmatrix_offset = get_ldmatrix_offset("B", tx, 0, stride, b_dtype, b_transposed)
+                row_off = ldmatrix_offset // stride
+                col_off = ldmatrix_offset % stride
                 T.ptx_ldmatrix(
-                    b_dtype,
                     T.bool(False),  # TODO(lei): should be optimized
                     4,
-                    ".b16",
-                    B_local_buf.data,
-                    j * local_size_b,
-                    T.address_of(B_shared_elem),
-                    get_ldmatrix_offset("B", tx, 0, stride, b_dtype, b_transposed),
+                    T.access_ptr(B_shared_buf[ri + row_off, rj + col_off], "r", extent=8),
+                    T.access_ptr(B_local_buf[j * local_size_b], "w", extent=8),
                 )
 
         return _warp_ldmatrix_b(B_local_buf, B_shared_buf, ki, thread_bindings, rk)
@@ -428,18 +430,21 @@ class TensorCoreIntrinEmitterWithLadderTransform(TensorCoreIntrinEmitter):
             tx, _, warp_m = self.extract_thread_binding(thread_bindings)
             if transform_kind_a == TransformKind.NonTransform:
                 for i in T.serial(warp_rows):
+                    ldmatrix_offset = get_ldmatrix_offset("A", tx, 0, stride, a_dtype, a_transposed)
+                    row_off = ldmatrix_offset // stride
+                    col_off = ldmatrix_offset % stride
                     T.ptx_ldmatrix(
-                        a_dtype,
                         T.bool(False),
                         4,
-                        ".b16",
-                        A_local_buf.data,
-                        i * local_size_a,
-                        T.address_of(A_shared_buf[
-                            warp_m * warp_row_tiles + i * micro_size_x,
-                            rk * chunk + ki * micro_size_k,
-                        ]),
-                        get_ldmatrix_offset("A", tx, 0, stride, a_dtype, a_transposed),
+                        T.access_ptr(
+                            A_shared_buf[
+                                warp_m * warp_row_tiles + i * micro_size_x + row_off,
+                                rk * chunk + ki * micro_size_k + col_off,
+                            ],
+                            "r",
+                            extent=8,
+                        ),
+                        T.access_ptr(A_local_buf[i * local_size_a], "w", extent=8),
                     )
             elif transform_kind_a == TransformKind.InterWarpTransform:
                 for i in T.serial(warp_rows):
@@ -457,15 +462,14 @@ class TensorCoreIntrinEmitterWithLadderTransform(TensorCoreIntrinEmitter):
                     args = (ni, nj, nii, njj) if transform_kind_a > 0 else (ri, rj)
                     A_shared_elem = A_shared_buf[args]
 
+                    ldmatrix_offset = get_ldmatrix_offset("A", tx, 0, stride, a_dtype, a_transposed)
+                    row_off = ldmatrix_offset // stride
+                    col_off = ldmatrix_offset % stride
                     T.ptx_ldmatrix(
-                        a_dtype,
                         T.bool(False),
                         4,
-                        ".b16",
-                        A_local_buf.data,
-                        i * local_size_a,
-                        T.address_of(A_shared_elem),
-                        get_ldmatrix_offset("A", tx, 0, stride, a_dtype, a_transposed),
+                        T.access_ptr(A_shared_buf[ni, nj, nii + row_off, njj + col_off], "r", extent=8),
+                        T.access_ptr(A_local_buf[i * local_size_a], "w", extent=8),
                     )
             elif transform_kind_a == TransformKind.IntraWarpTransform:
                 for i in T.serial(warp_rows):
@@ -482,15 +486,13 @@ class TensorCoreIntrinEmitterWithLadderTransform(TensorCoreIntrinEmitter):
                     )
                     A_shared_elem = A_shared_buf[ni, nj, nii, njj]
 
+                    row_off = (tx * local_size_a) // stride
+                    col_off = (tx * local_size_a) % stride
                     T.ptx_ldmatrix(
-                        a_dtype,
                         T.bool(False),
                         4,
-                        ".b16",
-                        A_local_buf.data,
-                        i * local_size_a,
-                        T.address_of(A_shared_elem),
-                        tx * local_size_a,
+                        T.access_ptr(A_shared_buf[ni, nj, nii + row_off, njj + col_off], "r", extent=8),
+                        T.access_ptr(A_local_buf[i * local_size_a], "w", extent=8),
                     )
             elif transform_kind_a == TransformKind.LDMatrixTransform:
                 for j in T.serial(warp_rows):
@@ -541,15 +543,14 @@ class TensorCoreIntrinEmitterWithLadderTransform(TensorCoreIntrinEmitter):
                     )
                     B_shared_elem = B_shared_buf[ri, rj]
 
+                    ldmatrix_offset = get_ldmatrix_offset("B", tx, 0, stride, b_dtype, b_transposed)
+                    row_off = ldmatrix_offset // stride
+                    col_off = ldmatrix_offset % stride
                     T.ptx_ldmatrix(
-                        b_dtype,
                         T.bool(False),
                         4,
-                        ".b16",
-                        B_local_buf.data,
-                        j * local_size_b,
-                        T.address_of(B_shared_elem),
-                        get_ldmatrix_offset("B", tx, 0, stride, b_dtype, b_transposed),
+                        T.access_ptr(B_shared_buf[ri + row_off, rj + col_off], "r", extent=8),
+                        T.access_ptr(B_local_buf[j * local_size_b], "w", extent=8),
                     )
             elif transform_kind_b == TransformKind.InterWarpTransform:
                 for j in T.serial(warp_cols):
@@ -566,15 +567,14 @@ class TensorCoreIntrinEmitterWithLadderTransform(TensorCoreIntrinEmitter):
                     )
                     B_shared_elem = B_shared_buf[ni, nj, nii, njj]
 
+                    ldmatrix_offset = get_ldmatrix_offset("B", tx, 0, stride, b_dtype, b_transposed)
+                    row_off = ldmatrix_offset // stride
+                    col_off = ldmatrix_offset % stride
                     T.ptx_ldmatrix(
-                        b_dtype,
                         T.bool(False),  # TODO(lei): should be optimized
                         4,
-                        ".b16",
-                        B_local_buf.data,
-                        j * local_size_b,
-                        T.address_of(B_shared_elem),
-                        get_ldmatrix_offset("B", tx, 0, stride, b_dtype, b_transposed),
+                        T.access_ptr(B_shared_buf[ni, nj, nii + row_off, njj + col_off], "r", extent=8),
+                        T.access_ptr(B_local_buf[j * local_size_b], "w", extent=8),
                     )
             elif transform_kind_b == TransformKind.IntraWarpTransform:
                 for j in T.serial(warp_cols):
@@ -591,15 +591,13 @@ class TensorCoreIntrinEmitterWithLadderTransform(TensorCoreIntrinEmitter):
                     )
                     B_shared_elem = B_shared_buf[ni, nj, nii, njj]
 
+                    row_off = (tx * local_size_b) // stride
+                    col_off = (tx * local_size_b) % stride
                     T.ptx_ldmatrix(
-                        b_dtype,
                         T.bool(False),  # TODO(lei): should be optimized
                         4,
-                        ".b16",
-                        B_local_buf.data,
-                        j * local_size_b,
-                        T.address_of(B_shared_elem),
-                        tx * local_size_b,
+                        T.access_ptr(B_shared_buf[ni, nj, nii + row_off, njj + col_off], "r", extent=8),
+                        T.access_ptr(B_local_buf[j * local_size_b], "w", extent=8),
                     )
             elif transform_kind_b == TransformKind.LDMatrixTransform:
                 local_size_dequantize = local_size_b // num_elems_per_byte
