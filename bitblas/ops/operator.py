@@ -196,6 +196,13 @@ class Operator(object):
         # Initialize rt_mod as None to handle cases where build fails or is skipped
         rt_mod = None
 
+        # Check whether the backend is modern Tilelang
+        if self.is_modern_tilelang_backend():
+            self.rt_mod = None
+            self.time_evaluator = None
+            self.lib_generator = None
+            return
+
         # Check if the platform is CUDA and we have an optimized function
         if is_cuda_arch(self.arch) or is_cdna_arch(self.arch):
             if self.scheduled_ir_module is None:

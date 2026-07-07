@@ -2,7 +2,10 @@
 # Licensed under the MIT License.
 
 from tvm import DataType
-import tvm.tl.language as T
+try:
+    import tilelang.language as T
+except ModuleNotFoundError:
+    import tvm.tl.language as T
 from tvm.runtime import convert
 
 

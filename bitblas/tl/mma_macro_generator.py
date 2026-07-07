@@ -1,11 +1,16 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
-
-import tvm.tl.language as T
+try:
+    import tilelang.language as T
+except ModuleNotFoundError:
+    import tvm.tl.language as T
 from typing import Union, Tuple, Optional
 from bitblas.base.operator_common import TransformKind
 from tvm import DataType
-from tvm.tir import PrimExpr
+try:
+    from tvm.tir import PrimExpr
+except ImportError:
+    from tvm.tirx import PrimExpr
 from tvm.runtime import convert
 from .utils import (
     mma_store_index_map,

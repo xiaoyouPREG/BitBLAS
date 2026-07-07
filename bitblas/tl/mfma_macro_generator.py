@@ -1,10 +1,15 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
-
-import tvm.tl.language as T
+try:
+    import tilelang.language as T
+except ModuleNotFoundError:
+    import tvm.tl.language as T
 from typing import Tuple
 from tvm import DataType
-from tvm.tir import PrimExpr
+try:
+    from tvm.tir import PrimExpr
+except ImportError:
+    from tvm.tirx import PrimExpr
 from tvm.runtime import convert
 from typing import Optional
 from .utils import (

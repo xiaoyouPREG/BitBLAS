@@ -7,16 +7,19 @@ from tvm.contrib.popen_pool import PopenPoolExecutor, StatusKind
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import numpy as np
 from typing import List, Tuple, Optional, Union, Literal
-from tvm import tir, IRModule
+try:
+    from tvm import tir, IRModule
+    from tvm.tir import Schedule
+except ImportError:
+    from tvm import IRModule
+    from tvm import tirx as tir
+    from tvm.s_tir import Schedule
 from tvm.runtime import Module
-from tvm.tir import Schedule
 from tvm.relax.expr import Function
 import bitblas
 from .analysis import get_root_block, get_reduction_blocks
 from bitblas.base.arch import TileDevice
-from bitblas.base.roller.policy import TensorCorePolicy, DefaultPolicy
 from bitblas.base.roller.hint import Hint
-from bitblas.gpu.matmul_analysis import get_tensorized_func_and_tags
 from bitblas.common import MAX_ERROR_MESSAGE_LENGTH
 import tempfile
 from bitblas.utils import (
@@ -25,8 +28,6 @@ from bitblas.utils import (
     tensor_remove_make_int2,
     retrieve_func_from_module,
 )
-from bitblas.utils.tensor_adapter import (
-    np_float2np_bf16,)
 import logging
 
 logger = logging.getLogger(__name__)
@@ -73,6 +74,9 @@ def get_roller_hints_from_func(func_or_module: Union[tir.PrimFunc, IRModule],
                                topk: int = 10,
                                tensorcore_only: bool = False,
                                allow_gemv: bool = False) -> Optional[List[Hint]]:
+    from bitblas.base.roller.policy import TensorCorePolicy, DefaultPolicy
+    from bitblas.gpu.matmul_analysis import get_tensorized_func_and_tags
+
     func = None
     if isinstance(func_or_module, tir.PrimFunc):
         func = func_or_module
@@ -112,7 +116,7 @@ def get_roller_hints_from_func(func_or_module: Union[tir.PrimFunc, IRModule],
 def _apply_config(
         func: tir.PrimFunc,
         config=None,  # todo(lei): update typing
-) -> Optional[tir.Schedule]:
+) -> Optional[Schedule]:
     """
     find rules:
     case 1. if the main block has no reduce op, then use the Elementwise rule.
@@ -122,7 +126,7 @@ def _apply_config(
     """
     logger.debug("Apply config {}".format(config))
 
-    sch = tir.Schedule(func)
+    sch = Schedule(func)
     root_block = get_root_block(sch)
     blocks = sch.get_child_blocks(root_block)
     reduction_blocks = get_reduction_blocks(sch, blocks)
@@ -162,6 +166,7 @@ def get_dummy_input_arrays(
     device: tvm.runtime.Device,
     distribution: Literal["uniform", "onefill"] = "uniform",
 ):
+    from bitblas.utils.tensor_adapter import np_float2np_bf16
 
     def var_wrapper(v):
         if isinstance(v, tvm.tir.Var):

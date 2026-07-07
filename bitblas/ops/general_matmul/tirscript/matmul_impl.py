@@ -3,7 +3,6 @@
 # pre-transformed tir expression of matmul
 from bitblas import tvm
 from tvm import te
-from bitblas.gpu.matmul_analysis import get_propagate_map
 from bitblas.base.operator_common import TransformKind
 from typing import Union
 
@@ -114,7 +113,8 @@ def matmul_nt_propagate_a(
     l = r = 16  # noqa: E741
     if in_dtype in ["int8", "e4m3_float8", "e5m2_float8"]:
         l, r = 16, 32  # noqa: E741
-
+    
+    from bitblas.gpu.matmul_analysis import get_propagate_map
     _, inversed_index_map = get_propagate_map(trans=False, dtype=in_dtype, matrix_name="A")
 
     A = te.placeholder((M // l, K // r, l, r), name="A", dtype=in_dtype)
@@ -175,6 +175,7 @@ def matmul_nt_propagate_b(
     if in_dtype in ["int8", "e4m3_float8", "e5m2_float8"]:
         l, r = 16, 32  # noqa: E741
 
+    from bitblas.gpu.matmul_analysis import get_propagate_map
     _, inversed_index_map = get_propagate_map(trans=True, dtype=in_dtype, matrix_name="B")
 
     A = te.placeholder((M, K), name="A", dtype=in_dtype)
@@ -240,6 +241,7 @@ def matmul_nt_propagate_a_propagate_b(
     B = te.placeholder((N // l, K // r, l, r), name="B", dtype=in_dtype)
     Bias = te.placeholder((N,), name="Bias", dtype=in_dtype)
 
+    from bitblas.gpu.matmul_analysis import get_propagate_map
     _, inversed_index_map = get_propagate_map(trans=False, dtype=in_dtype, matrix_name="A")
 
     def fcompute(i, j):
@@ -256,6 +258,7 @@ def matmul_nt_propagate_a_propagate_b(
         name="A_reindex",
     )
 
+    from bitblas.gpu.matmul_analysis import get_propagate_map
     _, inversed_index_map = get_propagate_map(trans=True, dtype=in_dtype, matrix_name="B")
 
     def fcompute(i, j):

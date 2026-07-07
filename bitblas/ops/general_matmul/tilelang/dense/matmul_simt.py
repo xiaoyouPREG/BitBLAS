@@ -7,11 +7,16 @@ try:
 except ModuleNotFoundError:
     import tvm.tl.language as T
 from tvm import DataType
-from tvm.tir import PrimFunc
+try:
+    from tvm.tir import PrimFunc
+except ModuleNotFoundError:
+    from tvm.tirx import PrimFunc
 
 from dataclasses import dataclass
 from bitblas.base.utils import get_roller_hints_from_func
-from bitblas.ops.general_matmul.tirscript import (matmul_select_implementation)
+from bitblas.ops.general_matmul.tirscript.matmul_impl import (
+    select_implementation as matmul_select_implementation,
+)
 from bitblas.base.arch import TileDevice
 from bitblas.tl.base_hint import BaseTLHint
 from bitblas.base.roller.hint import Hint
