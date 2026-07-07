@@ -201,6 +201,23 @@ class Operator(object):
             self.rt_mod = None
             self.time_evaluator = None
             self.lib_generator = None
+            
+            if self.scheduled_ir_module is None:
+                raise RuntimeError("tl_modern requires scheduled_ir_module before runtime build")
+
+            func = None
+            for _, candidate in self.scheduled_ir_module.functions.items():
+                func = candidate
+                break
+
+            if func is None:
+                raise RuntimeError("tl_modern cannot find PrimFunc in scheduled_ir_module")
+
+            self.compiled_kernel = self.kernel_compiler.compile(
+                func,
+                target=target,
+                output_indices=[3],
+            )
             return
 
         # Check if the platform is CUDA and we have an optimized function
@@ -496,6 +513,10 @@ class Operator(object):
         self.lib.call(*ctypes_args)
 
     def forward(self, *args):
+        if self.is_modern_tilelang_backend():
+            if self.compiled_kernel is None:
+                raise RuntimeError("tl_modern kernel has not been compiled.")
+            return self.compiled_kernel(*args)
         return self._forward_from_torch_func(*args)
 
     def __call__(self, *args: Any) -> Any:

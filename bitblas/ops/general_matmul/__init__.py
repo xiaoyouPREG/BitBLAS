@@ -740,6 +740,38 @@ class Matmul(Operator):
         return input_tensor
 
     def forward(self, A, W, scale=None, zeros=None, bias=None, output=None) -> Any:
+        if self.is_modern_tilelang_backend():
+            if self.compiled_kernel is None:
+                raise RuntimeError("tl_modern kernel has not been compiled.")
+
+            args = []
+            args.append(self.transform_input(A))
+            args.append(W)
+
+            if self.lut is not None:
+                args.append(self.lut)
+
+            if scale is not None:
+                args.append(scale)
+            if zeros is not None:
+                args.append(zeros)
+
+            if bias is not None:
+                args.append(bias)
+            elif self.with_bias:
+                raise ValueError("bias is required when MatmulConfig.with_bias=True")
+            else:
+                bias = torch.empty((self.N,), dtype=self.torch_output_dtype, device=A.device)
+                args.append(bias)
+
+            result = self.compiled_kernel(*args)
+
+            if output is not None:
+                output.copy_(result)
+                return output
+
+            return result
+
         args = []
         args.append(self.transform_input(A))
         args.append(W)
