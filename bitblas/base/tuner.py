@@ -4,7 +4,10 @@
 from bitblas import tvm
 from typing import List, Optional, Dict, Literal, Callable, Union
 from tvm import tir, IRModule
-from tvm.tir import PrimFunc
+try:
+    from tvm.tir import PrimFunc
+except ImportError:
+    from tvm.tirx import PrimFunc
 from .analysis import find_var_from_func
 from bitblas.base.arch import CUDA, CDNA
 from bitblas.base.roller.policy import TensorCorePolicy, DefaultPolicy

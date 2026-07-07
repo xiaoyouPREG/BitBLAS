@@ -8,7 +8,10 @@ try:
 except ModuleNotFoundError:
     import tvm.tl.language as T
 from tvm import DataType
-from tvm.tir import PrimFunc
+try:
+    from tvm.tir import PrimFunc
+except ImportError:
+    from tvm.tirx import PrimFunc
 
 from dataclasses import dataclass
 from bitblas.tl.base_hint import BaseTLHint

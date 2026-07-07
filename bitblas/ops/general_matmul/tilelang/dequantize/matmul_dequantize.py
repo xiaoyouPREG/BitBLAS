@@ -2,7 +2,10 @@
 # Licensed under the MIT License.
 from bitblas import tvm as tvm
 from typing import Optional, List, Dict
-from tvm.tir import PrimFunc
+try:
+    from tvm.tir import PrimFunc
+except ImportError:
+    from tvm.tirx import PrimFunc
 from bitblas.base.operator_common import TransformKind
 from bitblas.base.base_scheduler import BaseScheduler
 from bitblas.base.arch import (
