@@ -695,6 +695,27 @@ class Matmul(Operator):
         A list containing the transformed weight tensor and optionally the scale, zeros, and bias.
         """
         weight = weight.contiguous()
+
+        if self.is_modern_tilelang_backend() and self.W_dtype in ["uint4", "int4"]:
+            from bitblas.ops.quant_compress.modern_tilelang import (
+                quant_compress_int4_as_uint4_minus_8,
+                quant_compress_uint4,
+            )
+
+            if self.W_dtype == "uint4":
+                weight = quant_compress_uint4(weight.to(torch.uint8))
+            else:
+                weight = quant_compress_int4_as_uint4_minus_8(weight.to(torch.int8)).to(torch.int8)
+
+            result = [weight]
+            if scale is not None:
+                result.append(scale)
+            if zeros is not None:
+                result.append(zeros)
+            if bias is not None:
+                result.append(bias)
+            return next(iter(result), result)
+
         if self.W_dtype == self.A_dtype:
             if self.weight_transform is not None:
                 return self.weight_transform(weight.cpu()).to(weight.device).contiguous()
@@ -770,6 +791,12 @@ class Matmul(Operator):
             args.append(self.transform_input(A))
             args.append(W)
 
+            kernel_params = None
+            if self.bit in [1, 2, 4]:
+                kernel_params = getattr(self.compiled_kernel._kernel, "params", None)
+                if kernel_params is None or len(kernel_params) < 8:
+                    raise RuntimeError("tl_modern int dequant kernel expects parameter metadata")
+
             if self.bit in [1, 2]:
                 elems_per_byte = 8 // self.bit
                 packed_k = self.K // elems_per_byte
@@ -796,10 +823,6 @@ class Matmul(Operator):
                 else:
                     args.append(torch.empty((self.N, 1), dtype=self.torch_output_dtype, device=A.device))
             elif self.bit == 4:
-                elems_per_byte = 8 // self.bit
-                kernel_params = getattr(self.compiled_kernel._kernel, "params", None)
-                if kernel_params is None or len(kernel_params) < 8:
-                    raise RuntimeError("tl_modern int dequant kernel expects parameter metadata")
                 # params:
                 # 0 A
                 # 1 B
