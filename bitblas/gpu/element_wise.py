@@ -3,9 +3,14 @@
 
 # pylint: disable=missing-docstring
 """A fallback schedule rule for GPU operators."""
-from typing import List
+from typing import Any, List
 
-from tvm import tir
+try:
+    from tvm import tir
+    from tvm.tir import Schedule
+except ImportError:
+    from tvm import tirx as tir
+    from tvm.s_tir import Schedule
 
 from ..base import ScheduleRule, normalize_prim_func, try_inline
 from ..base.analysis import get_coalesced_veclen
@@ -20,12 +25,12 @@ class ElementWise(ScheduleRule):
         self,
         func: tir.PrimFunc,
         config,
-    ) -> tir.Schedule:
+    ) -> Schedule:
         block_factors = config.block
         thread_factors = config.thread
         step_factors = config.step
 
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         block_infos = normalize_prim_func(sch)
 
         if block_infos is None:
@@ -34,9 +39,9 @@ class ElementWise(ScheduleRule):
         block_infos = try_inline(sch, block_infos)
 
         for block in block_infos:
-            s_loops: List[tir.schedule.LoopRV] = []
-            r_loops: List[tir.schedule.LoopRV] = []
-            o_loops: List[tir.schedule.LoopRV] = []
+            s_loops: List[Any] = []
+            r_loops: List[Any] = []
+            o_loops: List[Any] = []
             dom_kind = block.dom_kind()
             block = block.block_rv
 

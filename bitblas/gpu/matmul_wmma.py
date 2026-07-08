@@ -3,9 +3,15 @@
 
 # pylint: disable=missing-docstring, invalid-name
 """A GEMM schedule rule for GPU operators."""
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
-from tvm import DataType, tir
+from tvm import DataType
+try:
+    from tvm import tir
+    from tvm.tir import Schedule
+except ImportError:
+    from tvm import tirx as tir
+    from tvm.s_tir import Schedule
 from tvm.target import Target
 
 from ..base.roller.rasterization import NoRasterization
@@ -31,8 +37,8 @@ class MatmulTensorizationWMMA(GPUScheduleRule):
         func: tir.PrimFunc,
         target: Target,
         _: bool,
-    ) -> Optional[tir.Schedule]:
-        sch = tir.Schedule(func)
+    ) -> Optional[Schedule]:
+        sch = Schedule(func)
         root_block = analysis.get_root_block(sch)
         blocks = sch.get_child_blocks(root_block)
 
@@ -254,11 +260,11 @@ class MatmulInt8Tensorization(GPUScheduleRule):
         func: tir.PrimFunc,
         target: Target,
         _: bool,
-    ) -> Optional[tir.Schedule]:
+    ) -> Optional[Schedule]:
         from tvm.tir.tensor_intrin.cuda import (  # pylint: disable=import-outside-toplevel
             get_wmma_intrin_group,)
 
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         root_block = analysis.get_root_block(sch)
         blocks = sch.get_child_blocks(root_block)
 
@@ -456,11 +462,11 @@ class MatmulTensorizationLegacy(GPUScheduleRule):
         func: tir.PrimFunc,
         target: Target,
         _: bool,
-    ) -> Optional[tir.Schedule]:
+    ) -> Optional[Schedule]:
         from tvm.tir.tensor_intrin.cuda import (  # pylint: disable=import-outside-toplevel
             get_wmma_intrin_group,)
 
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         root_block = analysis.get_root_block(sch)
         blocks = sch.get_child_blocks(root_block)
 
@@ -666,11 +672,11 @@ class MatmulTensorizationLegacy(GPUScheduleRule):
         self,
         func: tir.PrimFunc,
         config,
-    ) -> Optional[tir.Schedule]:
+    ) -> Optional[Schedule]:
         from tvm.tir.tensor_intrin.cuda import (  # pylint: disable=import-outside-toplevel
             get_wmma_intrin_group,)
 
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         root_block = analysis.get_root_block(sch)
         blocks = sch.get_child_blocks(root_block)
 

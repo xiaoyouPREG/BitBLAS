@@ -20,9 +20,15 @@
 # The code below is mostly copied from apache/tvm fallback.py in dlight.
 # pylint: disable=missing-docstring
 """A fallback schedule rule for GPU operators."""
-from typing import List, Tuple
+from typing import Any, List, Tuple
 
-from tvm import tir
+try:
+    from tvm import tir
+    from tvm.tir import Schedule
+except ImportError:
+    from tvm import tirx as tir
+    from tvm.s_tir import Schedule
+
 from tvm.target import Target
 
 from ..base import normalize_prim_func, try_inline
@@ -41,23 +47,23 @@ class Fallback(GPUScheduleRule):
         func: tir.PrimFunc,
         target: Target,
         _: bool,
-    ) -> tir.Schedule:
+    ) -> Schedule:
         if not isinstance(func, tir.PrimFunc) or not self.is_target_available(target):
             return None
         max_threads_per_block = utils.max_threads_per_block(target)
 
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         block_infos = normalize_prim_func(sch)
 
         if block_infos is None:
             return None
 
         block_infos = try_inline(sch, block_infos)
-        reduction_blocks: List[Tuple[tir.schedule.BlockRV, tir.schedule.LoopRV]] = []
+        reduction_blocks: List[Tuple[Any, Any]] = []
         for block in block_infos:
-            s_loops: List[tir.schedule.LoopRV] = []
-            r_loops: List[tir.schedule.LoopRV] = []
-            o_loops: List[tir.schedule.LoopRV] = []
+            s_loops: List[Any] = []
+            r_loops: List[Any] = []
+            o_loops: List[Any] = []
             dom_kind = block.dom_kind()
             block = block.block_rv
 

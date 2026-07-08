@@ -1,13 +1,21 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 from tvm.runtime import convert
-from tvm.tir.expr import Cast, IntImm
-from tvm.tir.function import TensorIntrin
-from tvm.script import tir as T
+try:
+    from tvm.tir.expr import Cast, IntImm
+    from tvm.tir.function import TensorIntrin
+    from tvm.script import tir as T
+except ImportError:
+    from tvm.tirx.expr import Cast, IntImm
+    from tvm.tirx.function import TensorIntrin
+    from tvm.script import tirx as T
 from tvm._ffi import register_func
 from typing import Dict, Tuple, Optional, List
 from typing_extensions import Literal
-from tvm.tir.function import PrimFunc
+try:
+    from tvm.tir.function import PrimFunc
+except ImportError:
+    from tvm.tirx.function import PrimFunc
 
 lift = convert
 

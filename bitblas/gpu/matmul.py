@@ -4,11 +4,19 @@
 # pylint: disable=missing-docstring, invalid-name
 """A GEMM schedule rule for GPU operators."""
 from dataclasses import dataclass
-from typing import Optional, List
+from typing import Any, Optional, List
 from contextlib import suppress
-from tvm import tir
+try:
+    from tvm import tir
+    from tvm.tir import Schedule
+    from tvm.tir.stmt import ForKind
+except ImportError:
+    from tvm import tirx as tir
+    from tvm.s_tir import Schedule
+    from tvm.tirx.stmt import ForKind
+
 from tvm.target import Target
-from tvm.tir.stmt import ForKind
+
 
 from ..base import analysis
 from ..base.analysis import get_coalesced_veclen
@@ -93,10 +101,10 @@ class Matmul(GPUScheduleRule):
         func: tir.PrimFunc,
         target: Target,
         _: bool,
-    ) -> Optional[tir.Schedule]:
+    ) -> Optional[Schedule]:
         if not isinstance(func, tir.PrimFunc) or not self.is_target_available(target):
             return None
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         root_block = analysis.get_root_block(sch)
         blocks = sch.get_child_blocks(root_block)
 
@@ -234,7 +242,7 @@ class Matmul(GPUScheduleRule):
         sch.decompose_reduction(main_block, ko)
 
         # Step 4. Check if there are unbound blocks. Execute fallback scheduling to them.
-        def is_scheduled(block: tir.schedule.BlockRV) -> bool:
+        def is_scheduled(block: Any) -> bool:
             loops = sch.get_loops(block)
             loop_kinds = {sch.get(loop).kind for loop in loops}
             return loop_kinds != {ForKind.SERIAL}
@@ -262,10 +270,10 @@ class Matmul(GPUScheduleRule):
         self,
         func: tir.PrimFunc,
         config,
-    ) -> tir.Schedule:
+    ) -> Schedule:
         if "dequantize_info" in func.attrs:
             return self.sch_dequantize_in_register_with_config(func, config)
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         root_block = analysis.get_root_block(sch)
         blocks = sch.get_child_blocks(root_block)
 
@@ -398,7 +406,7 @@ class Matmul(GPUScheduleRule):
         self,
         func: tir.PrimFunc,
         config,
-    ) -> tir.Schedule:
+    ) -> Schedule:
         '''
         For devices without async copy, we can use a simple dequantize schedule without shared memory prefetch.
             quantized weight
@@ -416,7 +424,7 @@ class Matmul(GPUScheduleRule):
 
         import_source: List[str] = []
 
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         root_block = analysis.get_root_block(sch)
         blocks = sch.get_child_blocks(root_block)
 

@@ -3,9 +3,14 @@
 
 # pylint: disable=missing-docstring, invalid-name
 """A GEMM schedule rule for GPU operators."""
-from typing import Optional
+from typing import Any, Optional
 
-from tvm import tir
+try:
+    from tvm import tir
+    from tvm.tir import Schedule
+except ImportError:
+    from tvm import tirx as tir
+    from tvm.s_tir import Schedule
 
 from ..base.roller import Hint
 from ..base import analysis
@@ -56,7 +61,7 @@ class MatmulTensorizationMFMA(GPUScheduleRule):
         self,
         func: tir.PrimFunc,
         config: Hint,
-    ) -> Optional[tir.Schedule]:
+    ) -> Optional[Schedule]:
 
         from bitblas.gpu.intrin.hip import (
             get_mfma_intrin_group,)
@@ -65,7 +70,7 @@ class MatmulTensorizationMFMA(GPUScheduleRule):
             hasattr(config, "block_reduction_depth") and config.block_reduction_depth is not None)
         block_reduction_depth = config.block_reduction_depth if is_cross_thread_reduce else 1
 
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         root_block = analysis.get_root_block(sch)
         blocks = sch.get_child_blocks(root_block)
 

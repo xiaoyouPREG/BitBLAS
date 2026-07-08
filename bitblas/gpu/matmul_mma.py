@@ -3,9 +3,15 @@
 
 # pylint: disable=missing-docstring, invalid-name
 """A GEMM schedule rule for GPU operators."""
-from typing import Literal, Optional, List
+from typing import Any, Literal, Optional, List
 
-from tvm import tir, DataType
+from tvm import DataType
+try:
+    from tvm import tir
+    from tvm.tir import Schedule
+except ImportError:
+    from tvm import tirx as tir
+    from tvm.s_tir import Schedule
 from tvm.target import Target
 
 from bitblas.base.operator_common import TransformKind
@@ -76,11 +82,11 @@ class MatmulTensorizationMMA(GPUScheduleRule):
         func: tir.PrimFunc,
         target: Target,
         _: bool,
-    ) -> Optional[tir.Schedule]:
+    ) -> Optional[Schedule]:
         if "dequantize_info" in func.attrs:
             dequantize_rule = MatmulTensorizationMMAWithDequantizeInfo()
             return dequantize_rule.apply(func, target, False)
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         root_block = analysis.get_root_block(sch)
         blocks = sch.get_child_blocks(root_block)
 
@@ -352,7 +358,7 @@ class MatmulTensorizationMMA(GPUScheduleRule):
         self,
         func: tir.PrimFunc,
         config: Hint,
-    ) -> Optional[tir.Schedule]:
+    ) -> Optional[Schedule]:
         if "dequantize_info" in func.attrs:
             dequantize_rule = MatmulTensorizationMMAWithDequantizeInfo()
             return dequantize_rule.apply_config(func, config)
@@ -366,7 +372,7 @@ class MatmulTensorizationMMA(GPUScheduleRule):
 
         import_source: List[str] = []
 
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         root_block = analysis.get_root_block(sch)
         blocks = sch.get_child_blocks(root_block)
 
@@ -615,7 +621,7 @@ class MatmulTensorizationMMA(GPUScheduleRule):
             # read and write buffer
             producers = _collect_producers(sch, block)
             g2s_block = a_g2s if matrix_name == "A" else b_g2s
-            propagate_block: tir.Block = (producers[-1] if len(producers) > 0 else g2s_block)
+            propagate_block: Any = (producers[-1] if len(producers) > 0 else g2s_block)
 
             # step2: transform the layout with inverse permutation
             intra_indexmap, _ = get_propagate_map(

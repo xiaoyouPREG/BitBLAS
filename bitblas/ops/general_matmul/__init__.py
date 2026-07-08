@@ -534,6 +534,12 @@ class Matmul(Operator):
         # unused variables
         del target
         del enable_tuning
+
+        # Modern TileLang does not support the old TVM TensorIntrin-based LOP3 path yet.
+        # Keep fast_decoding on the public config, but skip the old CPU-side LOP3 permutation.
+        if self.is_modern_tilelang_backend():
+            return None
+
         if self.fast_decoding:
             from ..lop3_permutate import LOP3Permutate, LOP3PermutateConfig
 
@@ -563,7 +569,7 @@ class Matmul(Operator):
             weight_executors.append(self.ladder_permutate_b)
         if self.weight_compress is not None:
             weight_executors.append(self.weight_compress)
-        if self.fast_decoding:
+        if self.fast_decoding and self.lop3_permutate is not None:
             weight_executors.append(self.lop3_permutate)
         return weight_executors
 
@@ -603,7 +609,7 @@ class Matmul(Operator):
                 with_scaling=self.with_scaling,
                 with_zeros=self.with_zeros,
                 group_size=self.group_size,
-                fast_decoding=self.fast_decoding,
+                fast_decoding=False if self.is_modern_tilelang_backend() else self.fast_decoding,
                 with_bias=self.with_bias,
                 layout=self.layout,
                 zeros_mode=self.zeros_mode,
@@ -643,7 +649,7 @@ class Matmul(Operator):
                 with_scaling=self.with_scaling,
                 with_zeros=self.with_zeros,
                 group_size=self.group_size,
-                fast_decoding=self.fast_decoding,
+                fast_decoding=False if self.is_modern_tilelang_backend() else self.fast_decoding,
                 with_bias=self.with_bias,
                 layout=self.layout,
                 zeros_mode=self.zeros_mode,

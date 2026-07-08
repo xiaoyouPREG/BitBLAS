@@ -22,15 +22,25 @@
 """A RMS norm schedule rule for GPU operators."""
 
 from bitblas import tvm
-from tvm import tir
-from tvm.tir import Block, BufferStore
-from tvm.tir.expr import Cast, BufferLoad, Call
+from typing import Any
+try:
+    from tvm import tir
+    from tvm.tir import Schedule, Block, BufferStore
+    from tvm.tir.expr import Cast, BufferLoad, Call
+except ImportError:
+    from tvm import tirx as tir
+    from tvm.s_tir import Schedule
+    Block = Any
+    BufferStore = tir.BufferStore
+    Cast = tir.Cast
+    BufferLoad = tir.BufferLoad
+    Call = tir.Call
 from tvm.target import Target
 
 from ..base import ScheduleRule
 
 
-def identify_cast_or_load_block(block: Block) -> bool:
+def identify_cast_or_load_block(block: Any) -> bool:
     if len(block.reads) != 1 or len(block.writes) != 1:
         return False
 
@@ -59,7 +69,7 @@ def identify_cast_or_load_block(block: Block) -> bool:
     return True
 
 
-def identify_rsqrt_block(block: Block) -> bool:
+def identify_rsqrt_block(block: Any) -> bool:
     if len(block.reads) != 1 or len(block.writes) != 1:
         return False
 
@@ -83,13 +93,13 @@ class RMSNorm(ScheduleRule):
         func: tir.PrimFunc,
         target: Target,
         _: bool,
-    ) -> tir.Schedule:
+    ) -> Schedule:
         if target.kind.name == "cuda":
             num_tx = 512
         else:
             num_tx = 64
 
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         root = sch.get_block(name="root", func_name="main")
 
         blocks = sch.get_child_blocks(root)

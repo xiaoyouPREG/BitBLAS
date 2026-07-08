@@ -5,7 +5,11 @@
 """Utility methods for generic GPU."""
 from typing import List, Optional
 
-from tvm import tir
+try:
+    from tvm import tir
+except ImportError:
+    from tvm import tirx as tir
+
 from tvm.target import Target
 
 

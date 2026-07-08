@@ -3,10 +3,16 @@
 
 # pylint: disable=missing-docstring, invalid-name
 """A GEMM schedule rule for GPU operators."""
-from typing import Optional, List
+from typing import Any, Optional, List
 from contextlib import suppress
 
-from tvm import tir, DataType
+from tvm import DataType
+try:
+    from tvm import tir
+    from tvm.tir import Schedule
+except ImportError:
+    from tvm import tirx as tir
+    from tvm.s_tir import Schedule
 from tvm.target import Target
 
 from bitblas.base.operator_common import TransformKind
@@ -197,7 +203,7 @@ class MatmulTensorizationMMAWithDequantizeInfo(GPUScheduleRule):
 
         import_source: List[str] = []
 
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         root_block = analysis.get_root_block(sch)
         blocks = sch.get_child_blocks(root_block)
 
@@ -313,7 +319,7 @@ class MatmulTensorizationMMAWithDequantizeInfo(GPUScheduleRule):
             # Notes: we assume the layout propagate happens in the first producer block
             # otherwise, the layout transform will have no effect as it will transform both
             # read and write buffer
-            propagate_block: tir.Block = find_last_producer_from_buffer(
+            propagate_block: Any = find_last_producer_from_buffer(
                 sch, main_block, source_buffer)
             # some trick impl may not have reindex block
             (weight_dequantize_info,) = dequantize_info.values()
@@ -703,7 +709,7 @@ class MatmulTensorizationMMAWithDequantizeInfo(GPUScheduleRule):
 
         import_source: List[str] = []
 
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         root_block = analysis.get_root_block(sch)
         blocks = sch.get_child_blocks(root_block)
 
@@ -800,7 +806,7 @@ class MatmulTensorizationMMAWithDequantizeInfo(GPUScheduleRule):
             # Notes: we assume the layout propagate happens in the first producer block
             # otherwise, the layout transform will have no effect as it will transform both
             # read and write buffer
-            propagate_block: tir.Block = find_last_producer_from_buffer(
+            propagate_block: Any = find_last_producer_from_buffer(
                 sch, main_block, source_buffer)
             # some trick impl may not have reindex block
             (weight_dequantize_info,) = dequantize_info.values()
@@ -1194,7 +1200,7 @@ class MatmulTensorizationMMAWithDequantizeInfo(GPUScheduleRule):
 
         import_source: List[str] = []
 
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         root_block = analysis.get_root_block(sch)
         blocks = sch.get_child_blocks(root_block)
 
@@ -1298,7 +1304,7 @@ class MatmulTensorizationMMAWithDequantizeInfo(GPUScheduleRule):
             # Notes: we assume the layout propagate happens in the first producer block
             # otherwise, the layout transform will have no effect as it will transform both
             # read and write buffer
-            propagate_block: tir.Block = find_last_producer_from_buffer(
+            propagate_block: Any = find_last_producer_from_buffer(
                 sch, main_block, source_buffer)
             # some trick impl may not have reindex block
             (weight_dequantize_info,) = dequantize_info.values()
@@ -1782,7 +1788,7 @@ class MatmulTensorizationMMAWithDequantizeInfo(GPUScheduleRule):
 
         import_source: List[str] = []
 
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         root_block = analysis.get_root_block(sch)
         blocks = sch.get_child_blocks(root_block)
 
@@ -1890,7 +1896,7 @@ class MatmulTensorizationMMAWithDequantizeInfo(GPUScheduleRule):
             # Notes: we assume the layout propagate happens in the first producer block
             # otherwise, the layout transform will have no effect as it will transform both
             # read and write buffer
-            propagate_block: tir.Block = find_last_producer_from_buffer(
+            propagate_block: Any = find_last_producer_from_buffer(
                 sch, main_block, source_buffer)
             # some trick impl may not have reindex block
             (weight_dequantize_info,) = dequantize_info.values()
@@ -2324,7 +2330,7 @@ class MatmulTensorizationMMAWithDequantizeInfo(GPUScheduleRule):
         self,
         func: tir.PrimFunc,
         config: Hint,
-    ) -> Optional[tir.Schedule]:
+    ) -> Optional[Schedule]:
 
         def check_sm_version(arch: str) -> int:
             sm_version = arch.replace("sm_", "")

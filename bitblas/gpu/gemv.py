@@ -23,9 +23,15 @@
 """A rule for GEMV and DecodeGEMV."""
 
 from functools import reduce
-from typing import List, Optional, Union, Dict
+from typing import List, Optional, Union, Dict, Any
 
-from tvm import DataType, arith, ir, tir
+from tvm import DataType, arith, ir
+try:
+    from tvm import tir
+    from tvm.tir import Schedule
+except ImportError:
+    from tvm import tirx as tir
+    from tvm.s_tir import Schedule
 from tvm.target import Target
 
 from ..base import (
@@ -42,7 +48,7 @@ from .base import GPUScheduleRule
 from .gemv_dequantize import GEMVWithDequantizeInfo
 
 
-def _get_reduction_expr(block: tir.Block) -> Optional[tir.PrimExpr]:
+def _get_reduction_expr(block: Any) -> Optional[tir.PrimExpr]:
     # Detect and return `Y` in `X[...] = X[...] + Y`
     buffer_store = block.body
     if not isinstance(buffer_store, tir.BufferStore):
@@ -58,7 +64,7 @@ def _get_reduction_expr(block: tir.Block) -> Optional[tir.PrimExpr]:
     return buffer_store.value.b
 
 
-def get_extent(sch: tir.Schedule, loop_rv: tir.schedule.LoopRV):
+def get_extent(sch: Schedule, loop_rv: Any):
     loop: tir.For = sch.get(loop_rv)
     return loop.extent.value if isinstance(loop.extent, tir.IntImm) else loop.extent
 
@@ -69,13 +75,13 @@ def get_bytes(dtype: Union[DataType, str]) -> int:
     return int(dtype.bits) // 8
 
 
-def is_gemv(sch: tir.Schedule, block_info: BlockInfo) -> Optional[List[tir.Buffer]]:
+def is_gemv(sch: Schedule, block_info: BlockInfo) -> Optional[List[tir.Buffer]]:
     """Check if the block is a GEMV.
 
     Parameters
     ----------
 
-    sch : tir.Schedule
+    sch : Schedule
         The schedule
 
     block_info : BlockInfo
@@ -121,11 +127,11 @@ def is_gemv(sch: tir.Schedule, block_info: BlockInfo) -> Optional[List[tir.Buffe
 
 
 def normalize(
-    sch: tir.Schedule,
+    sch: Schedule,
     block_info: BlockInfo,
 ) -> Optional[bool]:
     """Normalize the main block."""
-    block_stmt: tir.Block = sch.get(block_info.block_rv)
+    block_stmt: Any = sch.get(block_info.block_rv)
     access = arith.normalize_to_iter_sum(
         detect_dominant_read(block_stmt),
         input_iters={i.var: i.dom for i in block_stmt.iter_vars},
@@ -187,13 +193,13 @@ class GEMV(GPUScheduleRule):
         func: tir.PrimFunc,
         target: Target,
         _: bool,
-    ) -> Union[None, tir.Schedule, List[tir.Schedule]]:
+    ) -> Union[None, Schedule, List[Schedule]]:
         if not isinstance(func, tir.PrimFunc) or not self.is_target_available(target):
             return None
         if "dequantize_info" in func.attrs:
             dequantize_rule = GEMVWithDequantizeInfo()
             return dequantize_rule.apply(func, target, False)
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         block_infos = normalize_prim_func(sch)
         block_infos = try_inline_contiguous_spatial(sch, block_infos)
         if len(block_infos) == 1:
@@ -229,9 +235,9 @@ class GEMV(GPUScheduleRule):
 
     def sch_inner_reduction(  # pylint: disable=too-many-arguments, invalid-name, unused-argument
         self,
-        sch: tir.Schedule,
+        sch: Schedule,
         target: Target,
-        block: tir.schedule.BlockRV,
+        block: Any,
         vector_input_buffers: List[tir.Buffer],
         epilogue_info: Optional[BlockInfo],
     ):
@@ -245,7 +251,7 @@ class GEMV(GPUScheduleRule):
             return 1
 
         def apply(
-            sch: tir.Schedule,
+            sch: Schedule,
             gemv,
             TAG_S,
             TAG_R,
@@ -532,9 +538,9 @@ class GEMV(GPUScheduleRule):
 
     def sch_outer_reduction(  # pylint: disable=too-many-arguments, invalid-name, unused-argument
         self,
-        sch: tir.Schedule,
+        sch: Schedule,
         target: Target,
-        block: tir.schedule.BlockRV,
+        block: Any,
         vector_input_buffers: List[tir.Buffer],
         epilogue_info: Optional[BlockInfo],
     ):
@@ -581,18 +587,18 @@ class GEMV(GPUScheduleRule):
         func: tir.PrimFunc,
         config,
     ):
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
 
         block_infos = normalize_prim_func(sch)
 
         if block_infos is None:
             return None
 
-        reduction_block: tir.schedule.BlockRV = None
+        reduction_block: Any = None
         for block in block_infos:
-            s_loops: List[tir.schedule.LoopRV] = []
-            r_loops: List[tir.schedule.LoopRV] = []
-            o_loops: List[tir.schedule.LoopRV] = []
+            s_loops: List[Any] = []
+            r_loops: List[Any] = []
+            o_loops: List[Any] = []
             dom_kind = block.dom_kind()
             block = block.block_rv
 
@@ -666,17 +672,17 @@ class GEMV(GPUScheduleRule):
         func: tir.PrimFunc,
         config,
     ):
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         block_infos = normalize_prim_func(sch)
 
         if block_infos is None:
             return None
 
-        reduction_block: tir.schedule.BlockRV = None
+        reduction_block: Any = None
         for block in block_infos:
-            s_loops: List[tir.schedule.LoopRV] = []
-            r_loops: List[tir.schedule.LoopRV] = []
-            o_loops: List[tir.schedule.LoopRV] = []
+            s_loops: List[Any] = []
+            r_loops: List[Any] = []
+            o_loops: List[Any] = []
             dom_kind = block.dom_kind()
             block = block.block_rv
 
@@ -759,10 +765,10 @@ class GEMV(GPUScheduleRule):
         self,
         func: tir.PrimFunc,
         config,
-    ) -> tir.Schedule:
+    ) -> Schedule:
         if not isinstance(func, tir.PrimFunc):
             return None
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         block_infos = normalize_prim_func(sch)
         block_infos = try_inline_contiguous_spatial(sch, block_infos)
         if len(block_infos) == 1:

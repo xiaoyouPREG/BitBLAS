@@ -1,8 +1,12 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 from bitblas import tvm
-from tvm.tir.function import TensorIntrin
-from tvm.script import tir as T
+try:
+    from tvm.tir.function import TensorIntrin
+    from tvm.script import tir as T
+except ImportError:
+    from tvm.tirx.function import TensorIntrin
+    from tvm.script import tirx as T
 from typing import Dict, Literal, List
 from bitblas.quantization import (
     _tir_packed_int_to_int_convert,

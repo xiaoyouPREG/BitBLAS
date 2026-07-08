@@ -5,19 +5,32 @@
 """A GEMM schedule rule for GPU operators."""
 from dataclasses import dataclass
 from enum import Enum
-from typing import List, Optional, Set, Union, Tuple, Dict
-from tvm import tir
-from tvm.ir import Range
-from tvm.tir import IterVar, PrimExpr, Var, BufferRegion, IndexMap
-from tvm.tir.analysis import undefined_vars
-from tvm.tir.schedule.schedule import BlockRV
+from typing import Any, List, Optional, Tuple, Dict, Union
+from tvm import DataType
+try:
+    from tvm import tir
+    from tvm.tir import IterVar, PrimExpr, Var, BufferRegion, IndexMap, Schedule
+    from tvm.tir.analysis import undefined_vars
+    from tvm.tir.schedule.schedule import BlockRV
+    from tvm.tir.stmt_functor import pre_order_visit
+except ImportError:
+    from tvm import tirx as tir
+    from tvm.tirx import IterVar, PrimExpr, Var, BufferRegion, IndexMap
+    from tvm.tirx.analysis import undefined_vars
+    from tvm.s_tir import Schedule
+    try:
+        from tvm.s_tir.schedule.schedule import BlockRV
+    except ImportError:
+        from typing import Any
+        BlockRV = Any
+    from tvm.tirx.stmt_functor import pre_order_visit
 from ..base.analysis import (
     collect_block_iter_vars_used_in_access_region,
     get_root_block,
     get_reduction_blocks,
 )
 from tvm.target.target import Target
-from tvm.tir.stmt_functor import pre_order_visit
+
 from bitblas.base.arch import get_arch, is_tensorcore_supported_precision
 import logging
 
@@ -41,7 +54,7 @@ def _is_one(x: PrimExpr) -> bool:
     return isinstance(x, tir.IntImm) and x.value == 1
 
 
-def _collect_producers(sch: tir.Schedule, block: tir.schedule.BlockRV):
+def _collect_producers(sch: Schedule, block: BlockRV):
     result = []
     for producer in sch.get_producers(block):
         result.append(producer)
@@ -49,7 +62,7 @@ def _collect_producers(sch: tir.Schedule, block: tir.schedule.BlockRV):
     return result
 
 
-def _collect_consumers(sch: tir.Schedule, block: tir.schedule.BlockRV):
+def _collect_consumers(sch: Schedule, block: BlockRV):
     result = []
     for consumer in sch.get_consumers(block):
         result.append(consumer)
@@ -58,9 +71,9 @@ def _collect_consumers(sch: tir.Schedule, block: tir.schedule.BlockRV):
 
 
 def auto_inline_producers(
-    sch: tir.Schedule,
-    block: tir.schedule.BlockRV,
-    skip_blocks: Optional[List[tir.schedule.BlockRV]] = None,
+    sch: Schedule,
+    block: BlockRV,
+    skip_blocks: Optional[List[BlockRV]] = None,
 ):
     skip_blocks = skip_blocks or []
     while True:
@@ -79,8 +92,8 @@ def auto_inline_producers(
 
 
 def auto_inline_consumers(
-    sch: tir.Schedule,
-    block: tir.schedule.BlockRV,
+    sch: Schedule,
+    block: BlockRV,
 ):
     while True:
         inlined_cnt = 0
@@ -102,8 +115,8 @@ def auto_inline_consumers(
 
 
 def auto_inline_consumer_chain(
-    sch: tir.Schedule,
-    block: tir.schedule.BlockRV,
+    sch: Schedule,
+    block: BlockRV,
 ):
     auto_inline_consumers(sch, block)
     remaining_consumers = sch.get_consumers(block)
@@ -160,13 +173,13 @@ def find_last_producer_from_buffer(sch, main_block, buffer: tir.Buffer) -> Optio
     return block
 
 
-def find_arg_idx_from_buffer_chain(sch: tir.Schedule, main_block: tir.schedule.BlockRV,
+def find_arg_idx_from_buffer_chain(sch: Schedule, main_block: BlockRV,
                                    buffer: tir.Buffer) -> int:
     """traverse to find the arg index from the buffer"""
     producers = sch.get_producers(main_block)
 
     # a head buffer has no producer blocks
-    def find_args_index(sch: tir.Schedule, buffer: tir.Buffer):
+    def find_args_index(sch: Schedule, buffer: tir.Buffer):
         for i, param in enumerate(sch.mod["main"].params):
             if sch.mod["main"].buffer_map[param] == buffer:
                 return i
@@ -236,7 +249,7 @@ def make_iter_fusion_index_map(
     return tir.IndexMap(input_iters, final_indices, None)
 
 
-def detect_iter_traits(block: tir.Block) -> Optional[Tuple[List[IterTrait]]]:
+def detect_iter_traits(block: Any) -> Optional[Tuple[List[IterTrait]]]:
     """Detect iter traits based on the pattern C[S, I, J] += A[S, I, K] * B[S, J, K]
 
     Parameters
@@ -310,7 +323,7 @@ def detect_iter_traits(block: tir.Block) -> Optional[Tuple[List[IterTrait]]]:
     return A_traits, B_traits, C_traits, block_traits
 
 
-def get_index_map(block: tir.Block,
+def get_index_map(block: Any,
                   layout: Optional[List[str]] = None) -> Optional[Tuple[tir.IndexMap, ...]]:
     """Get index maps for the block
 
@@ -412,7 +425,7 @@ def get_index_map(block: tir.Block,
     )
 
 
-def get_in_out_dtypes(block: tir.Block) -> Tuple[str]:
+def get_in_out_dtypes(block: Any) -> Tuple[str]:
     """
     Detect In/Out data types for the given block based on the analysis if read/write buffers.
     """
@@ -439,7 +452,7 @@ def get_dequantize_block(sch, blocks) -> Optional[BlockRV]:
     return dequantize_blocks[0] if len(dequantize_blocks) == 1 else None
 
 
-def is_identity_or_transpose_block(block_stmt: tir.Block) -> bool:
+def is_identity_or_transpose_block(block_stmt: Any) -> bool:
     iter_types = {iter_var.iter_type for iter_var in block_stmt.iter_vars}
     if iter_types != {IterVar.DataPar}:
         return False, False
@@ -470,15 +483,15 @@ def is_identity_or_transpose_block(block_stmt: tir.Block) -> bool:
     return is_identity, is_transpose
 
 
-def is_identity_block(block_stmt: tir.Block) -> bool:
+def is_identity_block(block_stmt: Any) -> bool:
     return is_identity_or_transpose_block(block_stmt)[0]
 
 
-def is_transpose_block(block_stmt: tir.Block) -> bool:
+def is_transpose_block(block_stmt: Any) -> bool:
     return is_identity_or_transpose_block(block_stmt)[1]
 
 
-def inline_transpose_block(sch: tir.Schedule, blocks: List[tir.schedule.BlockRV]):
+def inline_transpose_block(sch: Schedule, blocks: List[BlockRV]):
     result_blocks = []
     for block in blocks:
         if not is_transpose_block(sch.get(block)):
@@ -494,9 +507,9 @@ def inline_transpose_block(sch: tir.Schedule, blocks: List[tir.schedule.BlockRV]
     return result_blocks
 
 
-def normalize_to_matmul(sch: tir.Schedule,
+def normalize_to_matmul(sch: Schedule,
                         main_block: BlockRV,
-                        layout: Optional[List[str]] = None) -> Optional[tir.Schedule]:
+                        layout: Optional[List[str]] = None) -> Optional[Schedule]:
     if layout is None:
         layout = ["n", "t", "n"]
     block_stmt = sch.get(main_block)
@@ -534,14 +547,14 @@ def get_tensorized_func_and_tags(
     if layout is None:
         layout = ["a", "a", "a"]
     # step1. detect whether the function can utilize tensorcore
-    sch = tir.Schedule(func)
+    sch = Schedule(func)
     root_block = get_root_block(sch)
     blocks = sch.get_child_blocks(root_block)
     reduction_blocks = get_reduction_blocks(sch, blocks)
     if not reduction_blocks or len(reduction_blocks) != 1:
         return func, None
 
-    def _can_be_tensorized(sch: tir.Schedule, block: BlockRV) -> bool:
+    def _can_be_tensorized(sch: Schedule, block: BlockRV) -> bool:
         block_stmt = sch.get(block)
         conditions = []
         conditions.append(len(block_stmt.reads) == 2)
@@ -557,7 +570,7 @@ def get_tensorized_func_and_tags(
         sm_version = arch.replace("sm_", "")
         return int(sm_version) if sm_version.isdigit() else -1
 
-    def analysis_tensorcore_tags(sch: tir.Schedule, block: BlockRV,
+    def analysis_tensorcore_tags(sch: Schedule, block: BlockRV,
                                  target: Target) -> Union[bool, Dict]:
         tags: Dict[str, Union[List[int], int]] = {}
         block_stmt = sch.get(block)
@@ -801,7 +814,7 @@ def get_ladder_stage3_map(dtype="float16", index_dtype="int32"):
 
 
 def layout_propagate_chain(
-    sch: tir.Schedule,
+    sch: Schedule,
     start_block: BlockRV,
     start_buffer: tir.Buffer,
     end_block: BlockRV,

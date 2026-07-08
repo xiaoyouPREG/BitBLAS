@@ -3,10 +3,15 @@
 
 # pylint: disable=invalid-name
 """Reduction rule for operators including softmax, layer norm, RMS norm, etc"""
-from typing import List, Union
+from typing import Any, List, Union
 from functools import reduce
 
-from tvm import tir
+try:
+    from tvm import tir
+    from tvm.tir import Schedule
+except ImportError:
+    from tvm import tirx as tir
+    from tvm.s_tir import Schedule
 from tvm.target import Target
 
 from ..base import normalize_prim_func, try_inline_contiguous_spatial
@@ -22,7 +27,7 @@ class GeneralReduction(GPUScheduleRule):
         func: tir.PrimFunc,
         target: Target,
         _: bool,
-    ) -> Union[None, tir.Schedule, List[tir.Schedule]]:
+    ) -> Union[None, Schedule, List[Schedule]]:
         if not isinstance(func, tir.PrimFunc) or not self.is_target_available(target):
             return None
 
@@ -33,7 +38,7 @@ class GeneralReduction(GPUScheduleRule):
             len_tx = 64
             unroll_depth = 64
 
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         block_infos = normalize_prim_func(sch)
         block_infos = try_inline_contiguous_spatial(sch, block_infos)
         if block_infos is None or len(block_infos) == 0:
@@ -105,15 +110,15 @@ class GeneralReduction(GPUScheduleRule):
         assert thread_factors == block_factors
 
         # inline all the other blocks
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         block_infos = normalize_prim_func(sch)
 
-        schedule_block: tir.schedule.BlockRV = None
-        reduction_blocks: List[tir.schedule.BlockRV] = []
+        schedule_block: Any = None
+        reduction_blocks: List[Any] = []
         for block in block_infos:
-            s_loops: List[tir.schedule.LoopRV] = []
-            r_loops: List[tir.schedule.LoopRV] = []
-            o_loops: List[tir.schedule.LoopRV] = []
+            s_loops: List[Any] = []
+            r_loops: List[Any] = []
+            o_loops: List[Any] = []
             dom_kind = block.dom_kind()
             block_rv = block.block_rv
 
@@ -237,14 +242,14 @@ class GeneralReduction(GPUScheduleRule):
         step_factors = config.step
 
         # inline all the other blocks
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         block_infos = normalize_prim_func(sch)
 
         schedule_block: BlockInfo = None
         for block in block_infos:
-            s_loops: List[tir.schedule.LoopRV] = []
-            r_loops: List[tir.schedule.LoopRV] = []
-            o_loops: List[tir.schedule.LoopRV] = []
+            s_loops: List[Any] = []
+            r_loops: List[Any] = []
+            o_loops: List[Any] = []
             dom_kind = block.dom_kind()
             block_rv = block.block_rv
 
@@ -387,7 +392,7 @@ class GeneralReduction(GPUScheduleRule):
         thread_factors = config.thread
         reduce_therad_factors = config.reduce_thread
 
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         block_infos = normalize_prim_func(sch)
         block_infos = try_inline_contiguous_spatial(sch, block_infos)
         if block_infos is None or len(block_infos) == 0:
@@ -448,9 +453,9 @@ class GeneralReduction(GPUScheduleRule):
         self,
         func: tir.PrimFunc,
         config,
-    ) -> tir.Schedule:
+    ) -> Schedule:
         # check the number of reduction blocks
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         root_block = get_root_block(sch)
         blocks = sch.get_child_blocks(root_block)
         reduction_blocks = get_reduction_blocks(sch, blocks)

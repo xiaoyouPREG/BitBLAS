@@ -2,10 +2,17 @@
 # Licensed under the MIT License.
 """A rule for GEMV and DecodeGEMV."""
 from functools import reduce
-from typing import List, Dict
+from typing import Any, List, Dict
 from tvm.target import Target
-from tvm.tir.function import PrimFunc
-from tvm import DataType, tir
+try:
+    from tvm import tir
+    from tvm.tir.function import PrimFunc
+    from tvm.tir import Schedule
+except ImportError:
+    from tvm import tirx as tir
+    from tvm.tirx.function import PrimFunc
+    from tvm.s_tir import Schedule
+from tvm import DataType
 import logging
 from ..base import (
     normalize_prim_func,
@@ -27,7 +34,7 @@ class GEMVWithDequantizeInfo(GPUScheduleRule):
         target: Target,
         _: bool,
     ):
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         from .intrin import get_lop3_intrin_group
 
         dequantize_info = func.attrs["dequantize_info"]
@@ -68,11 +75,11 @@ class GEMVWithDequantizeInfo(GPUScheduleRule):
         if block_infos is None:
             return None
 
-        reduction_block: tir.schedule.BlockRV = None
+        reduction_block: Any = None
         for block in block_infos:
-            s_loops: List[tir.schedule.LoopRV] = []
-            r_loops: List[tir.schedule.LoopRV] = []
-            o_loops: List[tir.schedule.LoopRV] = []
+            s_loops: List[Any] = []
+            r_loops: List[Any] = []
+            o_loops: List[Any] = []
             dom_kind = block.dom_kind()
             block = block.block_rv
 
@@ -196,7 +203,7 @@ class GEMVWithDequantizeInfo(GPUScheduleRule):
         func: tir.PrimFunc,
         config,
     ):
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         from .intrin import get_lop3_intrin_group
 
         dequantize_info = func.attrs["dequantize_info"]
@@ -237,11 +244,11 @@ class GEMVWithDequantizeInfo(GPUScheduleRule):
         if block_infos is None:
             return None
 
-        reduction_block: tir.schedule.BlockRV = None
+        reduction_block: Any = None
         for block in block_infos:
-            s_loops: List[tir.schedule.LoopRV] = []
-            r_loops: List[tir.schedule.LoopRV] = []
-            o_loops: List[tir.schedule.LoopRV] = []
+            s_loops: List[Any] = []
+            r_loops: List[Any] = []
+            o_loops: List[Any] = []
             dom_kind = block.dom_kind()
             block = block.block_rv
 

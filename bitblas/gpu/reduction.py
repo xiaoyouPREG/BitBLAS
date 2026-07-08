@@ -19,10 +19,16 @@
 # Modifications Copyright (c) Microsoft.
 # The code below is mostly copied from apache/tvm reduction.py in dlight.
 """A rule for reduction. """
-from typing import List, Optional, Tuple, Union
+from typing import Any, List, Optional, Tuple, Union
 
-from tvm import arith, ir, tir
+from tvm import arith, ir
 from tvm.target import Target
+try:
+    from tvm import tir
+    from tvm.tir import Schedule
+except ImportError:
+    from tvm import tirx as tir
+    from tvm.s_tir import Schedule
 
 from ..base import (
     BlockInfo,
@@ -35,7 +41,7 @@ from . import utils
 from .base import GPUScheduleRule
 
 
-def _get_reduction_expr(block: tir.Block) -> Optional[tir.PrimExpr]:
+def _get_reduction_expr(block: Any) -> Optional[tir.PrimExpr]:
     # Detect and return `Y` in `X[...] = X[...] + Y`
     buffer_store = block.body
     if not isinstance(buffer_store, tir.BufferStore):
@@ -59,10 +65,10 @@ class Reduction(GPUScheduleRule):
         func: tir.PrimFunc,
         target: Target,
         _: bool,
-    ) -> Union[None, tir.Schedule, List[tir.Schedule]]:
+    ) -> Union[None, Schedule, List[Schedule]]:
         if not isinstance(func, tir.PrimFunc) or not self.is_target_available(target):
             return None
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         block_infos = normalize_prim_func(sch)
         if block_infos is None:
             return None
@@ -111,7 +117,7 @@ class Reduction(GPUScheduleRule):
 
     def _normalize(  # pylint: disable=too-many-branches
         self,
-        sch: tir.Schedule,
+        sch: Schedule,
         block_info: BlockInfo,
         access: arith.IterSumExpr,
     ) -> Tuple[Optional[bool], Optional[int]]:
@@ -174,9 +180,9 @@ class Reduction(GPUScheduleRule):
 
     def _sch_inner_reduction(  # pylint: disable=too-many-arguments
         self,
-        sch: tir.Schedule,
+        sch: Schedule,
         target: Target,
-        block: tir.schedule.BlockRV,
+        block: Any,
         unroll_spatial_factor: Optional[int],
         epilogue_info: Optional[BlockInfo],
         loop_order,
@@ -232,9 +238,9 @@ class Reduction(GPUScheduleRule):
 
     def _sch_inner_spatial(
         self,
-        sch: tir.Schedule,
+        sch: Schedule,
         _: Target,
-        block: tir.schedule.BlockRV,
+        block: Any,
         block_info: BlockInfo,
         unroll_spatial_factor: Optional[int],
         epilogue_info: Optional[BlockInfo],

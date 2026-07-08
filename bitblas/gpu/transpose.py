@@ -19,12 +19,18 @@
 # Modifications Copyright (c) Microsoft.
 # The code below is mostly copied from apache/tvm transpose.py in dlight.
 """Reduction rule for operators including softmax, layer norm, RMS norm, etc"""
-from typing import List, Union
+from typing import Any, List, Union
 
-from tvm import arith, tir
+from tvm import arith
+try:
+    from tvm import tir
+    from tvm.tir import Schedule
+    from tvm.tir.schedule import BlockRV
+except ImportError:
+    from tvm import tirx as tir
+    from tvm.s_tir import Schedule
+    BlockRV = Any
 from tvm.target import Target
-from tvm.tir import Schedule
-from tvm.tir.schedule import BlockRV
 
 from ..base import (
     detect_dominant_read,
@@ -53,7 +59,7 @@ class Transpose(GPUScheduleRule):
         func: tir.PrimFunc,
         target: Target,
         _: bool,
-    ) -> Union[None, tir.Schedule, List[tir.Schedule]]:
+    ) -> Union[None, Schedule, List[Schedule]]:
         # pylint: disable=invalid-name
         if not isinstance(func, tir.PrimFunc) or not self.is_target_available(target):
             return None
@@ -67,7 +73,7 @@ class Transpose(GPUScheduleRule):
             unroll_depth = 64
         len_vec = 4
 
-        sch = tir.Schedule(func)
+        sch = Schedule(func)
         blocks = normalize_prim_func(sch)
         transpose_block_idx = -1
         for idx, block in reversed(list(enumerate(blocks))):
