@@ -249,20 +249,7 @@ class Operator(object):
         return None
 
     def apply_default_schedule(self, func_mod: IRModule, target: Target) -> IRModule:
-        mod_for_opt = deepcopy(func_mod)
-        with target:
-            scheduled_ir_module = (
-                bitblas.ApplyDefaultSchedule(  # pylint: disable=not-callable
-                    bitblas.gpu.Matmul(),
-                    bitblas.gpu.GEMV(),
-                    bitblas.gpu.Reduction(),
-                    bitblas.gpu.GeneralReduction(),
-                    bitblas.gpu.Fallback(),
-                )(mod_for_opt))
-
-        if scheduled_ir_module is not None:
-            return scheduled_ir_module
-        return None
+        self._raise_legacy_tuning_api("apply_default_schedule")
 
     def _update_optimized_mod(self, scheduled_ir_module: IRModule):
         self.scheduled_ir_module = scheduled_ir_module
@@ -303,8 +290,6 @@ class Operator(object):
 
     def get_tl_tuning_config(self, topk: int = 10):
         self._raise_legacy_tuning_api("get_tl_tuning_config")
-        assert self.is_tilelang_backend(), "Only support tilelang backend"
-        return self.scheduler.get_hardware_aware_configs(self.arch, topk)
 
     def apply_fast_tuning(
         self,
@@ -314,25 +299,6 @@ class Operator(object):
         parallel_build=True,
     ) -> Tuple[IRModule, Hint]:
         self._raise_legacy_tuning_api("apply_fast_tuning")
-        if self.is_tir_backend():
-            _, best = fast_tune(func_or_scheduler, target, topk=topk, parallel_build=parallel_build)
-            # annotate the best pass context
-            # TODO(lei): actually we should remove this by enable pass through
-            # annotation in the func's attribute.
-            self.pass_context = best.config.pass_context
-            return (best.sch.mod, best.config) if best is not None else (None, None)
-        elif self.is_tilelang_backend():
-            # Finetune the schedule
-            _, best = fast_tune(
-                func_or_scheduler,
-                target,
-                topk=topk,
-                parallel_build=parallel_build,
-            )
-            # Return the best Config as Hint
-            return (best.sch.mod, best.config) if best is not None else (None, None)
-        else:
-            raise ValueError(f"Unsupported backend: {self.backend}")
 
     def apply_fast_tuning_with_dynamic_range(
         self,
@@ -343,22 +309,6 @@ class Operator(object):
         parallel_build=True,
     ):
         self._raise_legacy_tuning_api("apply_fast_tuning_with_dynamic_range")
-        if self.is_tir_backend() or self.is_tilelang_backend():
-            scheduled_ir_module = fast_tune_with_dynamic_range(
-                func_or_scheduler,
-                target,
-                topk=topk,
-                parallel_build=parallel_build,
-                dynamic_range=dynamic_range,
-                kernel_name_generator=self.kernel_name_generator,
-            )
-        else:
-            raise ValueError(f"Unsupported backend: {self.backend}")
-
-        if scheduled_ir_module is not None:
-            return scheduled_ir_module
-
-        return None
 
     def hardware_aware_finetune(
         self,
@@ -367,36 +317,6 @@ class Operator(object):
         parallel_build=True,
     ):
         self._raise_legacy_tuning_api("hardware_aware_finetune")
-        if target is None:
-            target = self.target
-        dynamic_range = self.dynamic_range
-        if dynamic_range is not None:
-            if self.is_tir_backend():
-                func = self.prim_func
-                self.scheduled_ir_module = self.apply_fast_tuning_with_dynamic_range(
-                    func, target, topk, dynamic_range)
-            elif self.is_tilelang_backend():
-                scheduler = self.scheduler
-                self.scheduled_ir_module = self.apply_fast_tuning_with_dynamic_range(
-                    scheduler, target, topk, dynamic_range)
-        else:
-            func_or_scheduler = (self.prim_func if self.is_tir_backend() else self.scheduler)
-            scheduled_mod, best_hint = self.apply_fast_tuning(
-                func_or_scheduler, target, topk, parallel_build=parallel_build)
-
-            if scheduled_mod is None:
-                raise RuntimeError("Failed to apply fast tuning for operator {}.".format(self.name))
-
-            assert (
-                len(scheduled_mod.get_global_vars()) == 1
-            ), "The optimized module should only have one global variable for default schedule."
-            default_kernal_name = self.kernel_name_generator.generate(best_hint)
-            func = retrieve_func_from_module(scheduled_mod).with_attr("global_symbol",
-                                                                      default_kernal_name)
-            scheduled_ir_module = tvm.IRModule({default_kernal_name: func})
-            self._update_optimized_mod(scheduled_ir_module)
-
-        self._build_runtime_module(self.target)
 
     def get_profile_tensors(self, dynamic_symbolic_constraints: Optional[Dict] = None):
         self._raise_legacy_runtime_api("get_profile_tensors")

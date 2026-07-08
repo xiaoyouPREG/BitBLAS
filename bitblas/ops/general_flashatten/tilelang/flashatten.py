@@ -3,7 +3,10 @@
 
 from bitblas import tvm as tvm
 from bitblas.base.base_scheduler import BaseScheduler
-import tvm.tl.language as T
+try:
+    import tvm.tl.language as T
+except ImportError:
+    import tilelang.language as T
 from dataclasses import dataclass
 from typing import Optional
 import logging

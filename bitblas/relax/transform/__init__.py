@@ -1,8 +1,16 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from .weight_only_propagate import WeightOnlyLayoutPropagation  # noqa: F401
-from .apply_fast_tuning import (
-    ApplyDefaultSchedule,  # noqa: F401
-    ApplyFastTuning,  # noqa: F401
-)
+_DISABLED_LEGACY_EXPORTS = {
+    "ApplyDefaultSchedule",
+    "ApplyFastTuning",
+}
+
+
+def __getattr__(name):
+    if name in _DISABLED_LEGACY_EXPORTS:
+        raise NotImplementedError(
+            f"{name} is part of the legacy Relax tuning path and is disabled "
+            "during the modern TileLang migration."
+        )
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
