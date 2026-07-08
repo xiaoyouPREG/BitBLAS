@@ -265,7 +265,7 @@ flashatten_config = FlashAttenConfig(
     Out_dtype="float16",
     layout="nnn",
     is_causal=False)
-flashatten = FlashAtten(config=flashatten_config, enable_tuning=False, backend="tl")
+flashatten = FlashAtten(config=flashatten_config, enable_tuning=False, backend="tl_modern")
 
 Q_shape = [batch, seq_len, heads, dim]
 V_shape = [batch, seq_len, heads, dim]
@@ -285,6 +285,6 @@ tl_output = torch.rand(Out_shape, dtype=type_convert_map[V_dtype]).cuda()
 ref_output = flash_attn_func(q, k_ref, v, causal=is_causal)
 flashatten(q, k, v, output=tl_output)
 print("Flash Attention lib output:", ref_output)
-print("BitBLAS Tilelang output:", tl_output)
+print("BitBLAS TileLang output:", tl_output)
 torch.testing.assert_close(tl_output, ref_output, rtol=1e-1, atol=1e-1)
 ```

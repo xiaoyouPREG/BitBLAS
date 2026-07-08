@@ -111,59 +111,8 @@ Say we currently have two policies, one is for SIMT Cuda Core, another is for Te
 tensorized_func, tags = get_tensorized_func_and_tags(func, arch.target)
 ```
 
-#### Tune with dynamic symbolic
+#### Dynamic-shape tuning status
 
-As in LLM Serving, the input shape is dynamic, we can use the dynamic symbolic to generate high performance kernel with dynamic shape.
+The legacy dynamic-range tuning API has been removed as part of the modern TileLang migration. New operators should target the standalone TileLang path directly and should not depend on the old TVM meta-schedule based tuning helpers.
 
-```python
-@tvm.script.ir_module
-class MatmulNT:
-    @T.prim_func
-    def main(a: T.handle, b: T.handle, c: T.handle):
-        T.func_attr({"global_symbol": "main", "tir.noalias": True})
-        m = T.int32()
-        A = T.match_buffer(a, [m, K], dtype=in_dtype)
-        B = T.match_buffer(b, [N, K], dtype=in_dtype)
-        C = T.match_buffer(c, [m, N], dtype=out_dtype)
-
-        for i, j, k in T.grid(m, N, K):
-            with T.block("B"):
-                vi, vj, vk = T.axis.remap("SSR", [i, j, k])
-                with T.init():
-                    C[vi, vj] = tvm.tir.const(0, out_dtype)
-                C[vi, vj] = C[vi, vj] + A[vi, vk].astype(out_dtype) * B[
-                    vj, vk
-                ].astype(out_dtype)
-
-from bitblas import fast_tune_with_dynamic_range
-# Tune with dynamic symbolic
-scheduled_ir_module = fast_tune_with_dynamic_range(
-    func, target, topk=topk, parallel_build=True, 
-    dynamic_range={
-        "M": [1, 1024]
-    }
-)
-
-# fianlly, we will generate a dispatch func to dispatch the kernel with dynamic symbolic.
-'''
-@IRModule
-class MatmulNT:
-
-    def matmul_nt_opt_m_1(A: Tensor, T_reshape: Tensor, m: int):
-        ...
-
-    def matmul_nt_opt_m_256(A: Tensor, T_reshape: Tensor, m: int):
-        ...
-
-    def dispatcher(args):
-        if m <= 1:
-            matmul_nt_opt_m_1(A.data, T_reshape.data, m)
-        if m > 1 and m <= 256:
-            matmul_nt_opt_m_256(A.data, T_reshape.data, m)
-        if m > 256:
-            matmul_nt_m_256(A.data, T_reshape.data, m)
-'''
-```
-
-You can find some example dsl implementation in `python/bitblas/ops/impl` and `benchmark/dsl`, see more examples and tutorials in [apache/tvm](https://github.com/apache/tvm)
-
+Dynamic-shape tuning for the modern TileLang backend is not part of the current public API. Prefer explicit static-shape specializations, or add a dedicated modern TileLang scheduler/dispatcher for the operator.
