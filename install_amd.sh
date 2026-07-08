@@ -10,7 +10,7 @@ echo "Starting BitBLAS modern TileLang AMD installation script..."
 echo "Installing Python requirements from requirements.txt..."
 pip install -r requirements.txt
 
-echo "BitBLAS now uses the standalone TileLang package; bundled 3rdparty/tvm is not built."
+echo "BitBLAS now uses the standalone TileLang package; bundled TVM is not built."
 
 CUDA_DEVICE_ORDER_ENV="export CUDA_DEVICE_ORDER=PCI_BUS_ID"
 if ! grep -qxF "$CUDA_DEVICE_ORDER_ENV" ~/.bashrc; then
