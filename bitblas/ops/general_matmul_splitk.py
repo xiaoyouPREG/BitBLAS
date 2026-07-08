@@ -32,8 +32,9 @@ class MatmulWithSplitK(Matmul):
         target: Optional[Union[str, Target]] = None,
         enable_tuning: bool = True,
         from_database: bool = False,
+        backend: str = "tl_modern",
     ):
-        super().__init__(config, name, target, enable_tuning, from_database)
+        super().__init__(config, name, target, enable_tuning, from_database, backend)
 
     def _select_implementation(self):
         # the major implementation
@@ -151,6 +152,12 @@ class MatmulWithSplitK(Matmul):
         return input_tensor
 
     def forward(self, A, W, scale=None, zeros=None, bias=None, output=None) -> Any:
+        if self.is_modern_tilelang_backend():
+            # The modern TileLang path currently reuses the regular Matmul scheduler.
+            # It provides a functional compatibility path for MatmulWithSplitK while
+            # true split-K partial accumulation is implemented separately.
+            return super().forward(A, W, scale=scale, zeros=zeros, bias=bias, output=output)
+
         args = []
         args.append(self.transform_input(A))
         args.append(W)

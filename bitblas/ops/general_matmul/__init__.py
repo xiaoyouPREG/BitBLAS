@@ -343,7 +343,7 @@ class Matmul(Operator):
         target: Optional[Union[str, Target]] = None,
         enable_tuning: bool = True,
         from_database: bool = False,
-        backend: str = "tl",
+        backend: str = "tl_modern",
     ):
         # if from database, we should disable default schedule
         # to save compilation time
