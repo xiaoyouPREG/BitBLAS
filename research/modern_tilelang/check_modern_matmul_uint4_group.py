@@ -4,34 +4,7 @@ import torch
 import tilelang
 import bitblas
 from bitblas.base.operator_common import TransformKind
-
-
-def pack_uint4(weight_u4: torch.Tensor) -> torch.Tensor:
-    """Pack uint4 values [0, 15] into uint8 storage.
-
-    Input shape:  (N, K)
-    Output shape: (N, K / 2)
-    """
-    weight_u4 = weight_u4.to(torch.uint8)
-    low = weight_u4[:, 0::2]
-    high = weight_u4[:, 1::2]
-    return (low | (high << 4)).to(torch.uint8)
-
-
-def unpack_uint4(weight_packed: torch.Tensor) -> torch.Tensor:
-    """Unpack uint4 values [0, 15] from uint8 storage."""
-    low = weight_packed & 0xF
-    high = (weight_packed >> 4) & 0xF
-
-    weight_u4 = torch.empty(
-        (weight_packed.shape[0], weight_packed.shape[1] * 2),
-        device=weight_packed.device,
-        dtype=torch.uint8,
-    )
-    weight_u4[:, 0::2] = low
-    weight_u4[:, 1::2] = high
-
-    return weight_u4.to(torch.float16)
+from bitblas.quantization.packing import pack_uint_weight, unpack_uint_weight
 
 
 def run_case(M: int, N: int, K: int, group_size: int = 128, tolerance: float = 1.0) -> None:
@@ -64,7 +37,7 @@ def run_case(M: int, N: int, K: int, group_size: int = 128, tolerance: float = 1
 
     A = torch.randn((M, K), device="cuda", dtype=torch.float16)
     W_u4 = torch.randint(0, 16, (N, K), device="cuda", dtype=torch.uint8)
-    W_packed = pack_uint4(W_u4)
+    W_packed = pack_uint_weight(W_u4, bits=4)
 
     num_groups = K // group_size
     scale = torch.rand((N, num_groups), device="cuda", dtype=torch.float16) * 2
@@ -76,7 +49,7 @@ def run_case(M: int, N: int, K: int, group_size: int = 128, tolerance: float = 1
     group_ids = torch.arange(K, device="cuda") // group_size
     scale_full = scale[:, group_ids]
     zeros_full = zeros[:, group_ids]
-    W_dequant = (unpack_uint4(W_packed) - zeros_full) * scale_full
+    W_dequant = (unpack_uint_weight(W_packed, bits=4) - zeros_full) * scale_full
     ref = torch.matmul(A.float(), W_dequant.float().T).to(torch.float16)
 
     max_abs_error = (C - ref).abs().max().item()

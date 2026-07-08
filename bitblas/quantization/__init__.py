@@ -14,3 +14,12 @@ from .utils import (
     general_compress,  # noqa: F401
     interleave_weight,  # noqa: F401
 )
+
+from .packing import (  # noqa: F401
+    pack_int4_as_uint4_minus_8,
+    pack_uint4,
+    pack_uint_weight,
+    unpack_int4_minus_8,
+    unpack_uint4,
+    unpack_uint_weight,
+)
