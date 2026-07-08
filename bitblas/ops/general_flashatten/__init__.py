@@ -90,7 +90,7 @@ class FlashAtten(Operator):
         target: Optional[Union[str, Target]] = None,
         enable_tuning: bool = False,
         from_database: bool = False,
-        backend: str = "tl",
+        backend: str = "tl_modern",
     ):
         if target is None:
             target = auto_detect_nvidia_target()
@@ -102,7 +102,8 @@ class FlashAtten(Operator):
                 in self.BITBLAS_TRICK_DTYPE_MAP), f"Unsupported input dtype {config.K_dtype}"
         assert (config.V_dtype
                 in self.BITBLAS_TRICK_DTYPE_MAP), f"Unsupported input dtype {config.V_dtype}"
-        assert backend == "tl", "FlashAttention only support TL compiler"
+        if backend != "tl_modern":
+            raise NotImplementedError("FlashAtten only supports backend='tl_modern' in the modern TileLang path")
 
         source_format, bit = self.BITBLAS_TRICK_DTYPE_MAP[config.Q_dtype]
 
@@ -158,6 +159,15 @@ class FlashAtten(Operator):
             raise ValueError("Currently only support native compute for scheduler")
 
     def forward(self, Q, K, V, output=None) -> Any:
+        if self.is_modern_tilelang_backend():
+            if self.compiled_kernel is None:
+                raise RuntimeError("tl_modern FlashAtten kernel has not been compiled.")
+            result = self.compiled_kernel(Q, K, V)
+            if output is not None:
+                output.copy_(result)
+                return output
+            return result
+
         args = []
         args.append(Q)
         args.append(K)

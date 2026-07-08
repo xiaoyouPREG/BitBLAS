@@ -47,6 +47,10 @@ CHECKS = [
     "check_modern_quant_compress.py",
     "check_modern_quant_compress_matmul.py",
     "check_modern_transform_weight.py",
+    "check_modern_matmul_splitk_smoke.py",
+    "check_modern_matmul_splitk.py",
+    "check_modern_flashatten_smoke.py",
+    "check_modern_flashatten.py",
     # API/smoke coverage only: tl_modern currently falls back to normal dequant
     # for fast_decoding=True. Real modern LOP3 fast decode is a future task.
     "check_modern_matmul_fast_decoding_smoke.py",
