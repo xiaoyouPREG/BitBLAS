@@ -34,9 +34,10 @@ def __getattr__(name):
 
         return getattr(tensor_adapter, name)
     if name in _RTMOD_ANALYSIS_EXPORTS:
-        from . import rtmod_analysis
-
-        return getattr(rtmod_analysis, name)
+        raise NotImplementedError(
+            f"{name} is part of the legacy runtime-module analysis path and is disabled "
+            "during the modern TileLang migration."
+        )
     if name in _WEIGHT_PROPAGATE_EXPORTS:
         from . import weight_propagate
 

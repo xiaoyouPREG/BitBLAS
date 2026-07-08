@@ -10,18 +10,11 @@ if hasattr(tvm, "tir"):
     from tvm import tl
     from tvm.runtime.module import Module
     from tvm.tir import PrimFunc
-    from tvm.contrib.dlpack import to_pytorch_func
-    from bitblas.builder.wrapper import TIRWrapper, TLWrapper
-    from bitblas.builder.lib_generator import LibraryGenerator
 else:
     tl = None
     Module = Any
-    TIRWrapper = None
-    TLWrapper = None
-    LibraryGenerator = None
     from tvm.tirx import PrimFunc
 
-    to_pytorch_func = None
 import bitblas
 import ctypes
 import numpy as np
@@ -142,14 +135,9 @@ class Operator(object):
 
         self.kernel_name_generator: Optional[BaseKernelNameGenerator] = (
             self.get_kernel_name_generator())
-        self.lib_generator = (
-            None if self.is_modern_tilelang_backend() else LibraryGenerator(self.arch))
+        self.lib_generator = None
 
-        if self.is_tir_backend():
-            self.wrapper = TIRWrapper(self.arch)
-        elif self.is_legacy_tilelang_backend():
-            self.wrapper = TLWrapper(self.arch)
-        elif self.is_modern_tilelang_backend():
+        if self.is_modern_tilelang_backend():
             self.wrapper = None
         else:
             raise ValueError(f"Unsupported backend: {self.backend}")
@@ -176,7 +164,7 @@ class Operator(object):
     def get_source(self, target: Optional[Target] = None, kenrel_only=False) -> str:
         if target is None:
             target = self.target
-        if self.lib_generator.lib_code is not None and not kenrel_only:
+        if self.lib_generator is not None and self.lib_generator.lib_code is not None and not kenrel_only:
             return self.lib_generator.lib_code
         if self.rt_mod is None:
             self._build_runtime_module(target)
@@ -215,123 +203,43 @@ class Operator(object):
         raise RuntimeError("tl_modern cannot infer output indices from PrimFunc")
 
     def _build_runtime_module(self, target: Target):
+        """Build the modern TileLang runtime kernel.
+
+        Legacy TVM/TL runtime builds are disabled in the modern TileLang migration.
         """
-        Builds the runtime module based on the architecture platform.
-
-        This function attempts to build a runtime module (rt_mod) for the specified target.
-        If the platform is CUDA and an optimized function is available, it tries to build
-        using the optimized function with a specific pass context. Otherwise, it falls back
-        to building with the primary function. After successful build, it initializes a
-        time evaluator for performance measurement.
-
-        Args:
-            target (Target): The compilation target specification.
-
-        Returns:
-            The compiled runtime module or None if the build was unsuccessful.
-        """
-
-        # Initialize rt_mod as None to handle cases where build fails or is skipped
-        rt_mod = None
-
-        # Check whether the backend is modern TileLang.
-        if self.is_modern_tilelang_backend():
-            self.rt_mod = None
-            self.time_evaluator = None
-            self.lib_generator = None
-
-            modern_input = self.scheduled_ir_module
-            if modern_input is None:
-                modern_input = self.prim_func
-
-            if modern_input is None:
-                raise RuntimeError(
-                    "tl_modern requires scheduled_ir_module or prim_func before runtime build")
-
-            if hasattr(modern_input, "functions"):
-                func = None
-                for _, candidate in modern_input.functions.items():
-                    func = candidate
-                    break
-            else:
-                func = modern_input
-
-            if func is None:
-                raise RuntimeError("tl_modern cannot find PrimFunc to compile")
-
-            self.compiled_kernel = self.kernel_compiler.compile(
-                func,
-                target=target,
-                output_indices=self._infer_output_indices(func),
+        if not self.is_modern_tilelang_backend():
+            raise NotImplementedError(
+                "Runtime build is only supported for backend='tl_modern' during the "
+                "modern TileLang migration."
             )
-            return
 
-        # Check if the platform is CUDA and we have an optimized function
-        if is_cuda_arch(self.arch) or is_cdna_arch(self.arch):
-            if self.scheduled_ir_module is None:
-                raise ValueError(f"No optimized function available for platform {self.arch}")
+        self.rt_mod = None
+        self.time_evaluator = None
+        self.lib_generator = None
+        self.compiled_kernel = None
 
-            @tvm.register_func(func_name="tvm_callback_cuda_postproc", override=True)
-            def tvm_callback_cuda_postproc(code, _):
-                return self.post_process(code)
+        modern_input = self.scheduled_ir_module
+        if modern_input is None:
+            modern_input = self.prim_func
 
-            @tvm.register_func(func_name="tvm_callback_hip_postproc", override=True)
-            def tvm_callback_hip_postproc(code, _):
-                return self.post_process(code)
+        if modern_input is None:
+            raise RuntimeError(
+                "tl_modern requires scheduled_ir_module or prim_func before runtime build")
 
-            try:
-                with tvm.transform.PassContext(
-                        config={
-                            "tir.use_async_copy": True,
-                            "tir.disable_cse_tir": True,
-                            **(self.pass_context if self.pass_context else {}),
-                        }):
-                    if self.is_tir_backend():
-                        rt_mod = tvm.build(self.scheduled_ir_module, target=target)
-                    elif self.is_tilelang_backend():
-                        rt_mod = tl.lower(
-                            self.scheduled_ir_module, target=target, runtime_only=True)
-                    else:
-                        raise ValueError(f"Unsupported backend: {self.backend}")
-            except Exception as build_runtime_error:  # noqa: F841
-                error_message = str(build_runtime_error)
-                # Truncate only if the message exceeds the maximum length
-                if len(error_message) > MAX_ERROR_MESSAGE_LENGTH:
-                    truncated_message = f"{error_message[-MAX_ERROR_MESSAGE_LENGTH:]} [...]"
-                else:
-                    truncated_message = error_message
-
-                logger.debug(
-                    BUILD_RUNTIME_LIBRARY_FAILED_MESSAGE.format(
-                        self.__class__.__name__,
-                        target,
-                        "optimized",
-                        truncated_message,
-                    ))
+        if hasattr(modern_input, "functions"):
+            func = next(iter(modern_input.functions.values()), None)
         else:
-            # For non-CUDA and non-HIP platforms or when no optimized function is available, build with the primary function
-            rt_mod = tvm.build(self.prim_func, target=target, name=self.name)
+            func = modern_input
 
-        # If the runtime module was successfully built, set up for evaluation
-        if rt_mod is not None:
-            self.rt_mod = rt_mod
-            # Initialize a time evaluator with the built module, specifying the device and the number of runs
-            self.time_evaluator = rt_mod.time_evaluator(
-                rt_mod.entry_name, self.arch.device, number=10)
-            self.torch_func = to_pytorch_func(rt_mod)
-            if is_cuda_arch(self.arch) or is_cdna_arch(self.arch):
-                is_dynamic = (
-                    self.dynamic_range is not None and len(self.scheduled_ir_module.functions) > 1)
-                self.wrapper.assign_optimized_module(self.scheduled_ir_module)
-                wrapped_source = self.wrapper.wrap(
-                    self.get_source(target, kenrel_only=True), is_dynamic)
-                self.lib_generator.update_lib_code(wrapped_source)
-                self.lib_generator.compile_lib(with_tl=self.is_tilelang_backend())
-                self.lib = self.lib_generator.load_lib()
-                self.lib.init()
-            elif not is_cpu_arch(self.arch):
-                raise ValueError(f"Unsupported target: {self.arch}")
-        return rt_mod
+        if func is None:
+            raise RuntimeError("tl_modern cannot find PrimFunc to compile")
+
+        self.compiled_kernel = self.kernel_compiler.compile(
+            func,
+            target=target,
+            output_indices=self._infer_output_indices(func),
+        )
+        return self.compiled_kernel
 
     def scheduler_with_default(self, scheduler: BaseScheduler) -> Optional[IRModule]:
         scheduled_ir_module = IRModule.from_expr(scheduler.with_default_config())
@@ -360,11 +268,14 @@ class Operator(object):
         self.scheduled_ir_module = scheduled_ir_module
 
     def _build_default_module(self, target: Target):
+        if not self.is_modern_tilelang_backend():
+            raise NotImplementedError(
+                "Default module build is only supported for backend='tl_modern' during "
+                "the modern TileLang migration."
+            )
+
         try:
-            if self.is_tir_backend():
-                scheduled_mod = self.apply_default_schedule(self.ir_module, target)
-            elif self.is_tilelang_backend():
-                scheduled_mod = self.scheduler_with_default(self.scheduler)
+            scheduled_mod = self.scheduler_with_default(self.scheduler)
             assert (
                 len(scheduled_mod.get_global_vars()) == 1
             ), "The optimized module should only have one global variable for default schedule."
@@ -384,7 +295,14 @@ class Operator(object):
     def post_process(self, code: str) -> str:
         return code
 
+    def _raise_legacy_tuning_api(self, api_name: str):
+        raise NotImplementedError(
+            f"{api_name} is a legacy TVM tuning API and is disabled during the "
+            "modern TileLang migration."
+        )
+
     def get_tl_tuning_config(self, topk: int = 10):
+        self._raise_legacy_tuning_api("get_tl_tuning_config")
         assert self.is_tilelang_backend(), "Only support tilelang backend"
         return self.scheduler.get_hardware_aware_configs(self.arch, topk)
 
@@ -395,6 +313,7 @@ class Operator(object):
         topk: int = 20,
         parallel_build=True,
     ) -> Tuple[IRModule, Hint]:
+        self._raise_legacy_tuning_api("apply_fast_tuning")
         if self.is_tir_backend():
             _, best = fast_tune(func_or_scheduler, target, topk=topk, parallel_build=parallel_build)
             # annotate the best pass context
@@ -423,6 +342,7 @@ class Operator(object):
         dynamic_range: Dict[str, List[int]] = None,
         parallel_build=True,
     ):
+        self._raise_legacy_tuning_api("apply_fast_tuning_with_dynamic_range")
         if self.is_tir_backend() or self.is_tilelang_backend():
             scheduled_ir_module = fast_tune_with_dynamic_range(
                 func_or_scheduler,
@@ -446,6 +366,7 @@ class Operator(object):
         target: Optional[tvm.target.Target] = None,
         parallel_build=True,
     ):
+        self._raise_legacy_tuning_api("hardware_aware_finetune")
         if target is None:
             target = self.target
         dynamic_range = self.dynamic_range
@@ -478,6 +399,7 @@ class Operator(object):
         self._build_runtime_module(self.target)
 
     def get_profile_tensors(self, dynamic_symbolic_constraints: Optional[Dict] = None):
+        self._raise_legacy_runtime_api("get_profile_tensors")
         if dynamic_symbolic_constraints is None:
             dynamic_symbolic_constraints = {}
         func = self.prim_func or retrieve_func_from_module(self.scheduled_ir_module)
@@ -536,6 +458,7 @@ class Operator(object):
         return profile_tensors
 
     def profile_latency(self, dynamic_symbolic_constraints: Optional[Dict] = None) -> str:
+        self._raise_legacy_runtime_api("profile_latency")
         if dynamic_symbolic_constraints is None:
             dynamic_symbolic_constraints = {}
         profile_tensors = self.get_profile_tensors(dynamic_symbolic_constraints)
@@ -545,13 +468,18 @@ class Operator(object):
             del tensor
         return latency
 
+    def _raise_legacy_runtime_api(self, api_name: str):
+        if self.is_modern_tilelang_backend():
+            raise NotImplementedError(
+                f"{api_name} is a legacy TVM runtime/library API and is not supported by "
+                "backend='tl_modern'."
+            )
+
     def _forward_from_torch_func(self, *args):
-        # Torch func is not reliable as the runtime overhead dlpack
-        # is not negaliable, ref to https://discuss.tvm.apache.org/t/strange-overhead-of-tvm-runtime-ndarray-from-dlpack/16516
-        self.torch_func(*args)
-        return args[-1]
+        self._raise_legacy_runtime_api("_forward_from_torch_func")
 
     def _forward_from_prebuild_lib(self, *args, stream=0):
+        self._raise_legacy_runtime_api("_forward_from_prebuild_lib")
         ctypes_args = [
             ctypes.c_void_p(arr.data_ptr()) if not isinstance(arr, int) else arr for arr in args
         ]
@@ -569,20 +497,7 @@ class Operator(object):
         return self.forward(*args)
 
     def update_runtime_module(self, rt_mod=None, srcpath=None, libpath=None):
-        if rt_mod is not None:
-            self.rt_mod = rt_mod
-            self.time_evaluator = rt_mod.time_evaluator(
-                rt_mod.entry_name, self.arch.device, number=10)
-            self.torch_func = to_pytorch_func(rt_mod)
-        if srcpath is not None:
-            assert self.lib_generator is not None, "lib_generator is not initialized"
-            self.lib_generator.set_src_path(srcpath)
-            # TODO(lei): update the lib code from srcpath
-        if libpath is not None:
-            assert self.lib_generator is not None, "lib_generator is not initialized"
-            self.lib_generator.set_lib_path(libpath)
-            self.lib = ctypes.CDLL(libpath)
-            self.lib.init()
+        self._raise_legacy_runtime_api("update_runtime_module")
 
     def cleanup(self):
         raise NotImplementedError
@@ -615,14 +530,17 @@ class Operator(object):
 
     @property
     def srcpath(self):
+        self._raise_legacy_runtime_api("srcpath")
         return self.lib_generator.get_source_path()
 
     @property
     def libpath(self):
+        self._raise_legacy_runtime_api("libpath")
         return self.lib_generator.get_lib_path()
 
     @property
     def wrapped_source(self):
+        self._raise_legacy_runtime_api("wrapped_source")
         return self.lib_generator.lib_code
 
 

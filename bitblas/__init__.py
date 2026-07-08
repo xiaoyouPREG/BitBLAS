@@ -10,23 +10,14 @@ from tqdm import tqdm
 from importlib import import_module
 
 
+_DISABLED_LEGACY_EXPORTS = {
+    "fast_tune",
+    "fast_tune_with_dynamic_range",
+    "ApplyDefaultSchedule",
+    "ApplyFastTuning",
+}
+
 _LAZY_EXPORTS = {
-    "fast_tune": (
-        ".base.tuner",
-        "fast_tune",
-    ),
-    "fast_tune_with_dynamic_range": (
-        ".base.tuner",
-        "fast_tune_with_dynamic_range",
-    ),
-    "ApplyDefaultSchedule": (
-        ".relax",
-        "ApplyDefaultSchedule",
-    ),
-    "ApplyFastTuning": (
-        ".relax",
-        "ApplyFastTuning",
-    ),
     "apply_transform_on_input": (
         ".utils",
         "apply_transform_on_input",
@@ -55,6 +46,11 @@ _LAZY_EXPORTS = {
 
 
 def __getattr__(name):
+    if name in _DISABLED_LEGACY_EXPORTS:
+        raise NotImplementedError(
+            f"{name} is part of the legacy TVM tuning/Relax path and is disabled "
+            "during the modern TileLang migration."
+        )
     if name not in _LAZY_EXPORTS:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
