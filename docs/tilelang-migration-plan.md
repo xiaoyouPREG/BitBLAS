@@ -26,15 +26,13 @@ BitBLAS Python API
     └── tirx/s_tir    使用 TileLang 所携带的同一套现代 TVM/FFI
 ```
 
-迁移期间代码中暂时保留以下名称以便验证：
+当前代码路径只保留现代 TileLang 后端：
 
 ```python
-backend="tl"          # 旧基线，仅用于过渡回归
-backend="tl_legacy"   # 显式旧通路
-backend="tl_modern"   # 现代 TileLang 通路
+backend="tl_modern"
 ```
 
-最终版本将删除旧通路和整个仓库内 `3rdparty`，由固定版本的外部 TileLang 统一提供 TVM、TVM-FFI、编译器与运行时。旧版结果通过冻结 commit、容器和 capability baseline 对照，不在同一 Python 进程中加载两套 TVM。
+旧 TIR/TL runtime、wrapper、runtime-library generator、tuning pass 和仓库内 bundled TVM 已删除或禁用。后续基线对照通过冻结 commit、历史容器和 capability baseline 完成，不在同一 Python 进程中加载两套 TVM。
 
 ### 2.1 保留的上层组件
 
@@ -270,40 +268,44 @@ FP16 × INT4
 | 7 | 跨 GPU 实验 | 至少覆盖三种 NVIDIA 架构，最好加入 AMD |
 | 8 | 研究总结 | 完成性能、兼容性、编译成本与消融实验分析 |
 
-## 9. 当前进度（更新于 2026-07-06）
+## 9. 当前进度（更新于 2026-07-08）
 
-### 今日完成
+### 已完成
 
-- [x] 现代 TileLang 0.1.11 与 TVM-FFI 0.1.10 环境验证完成
-- [x] FP16 GEMM 和现有 BitBLAS PrimFunc 现代编译实验通过，最大绝对误差为 0
-- [x] 建立现代 TileLang kernel/compiler adapter，并让 `Operator` 识别 `tl_modern`
-- [x] 完成 analysis、common schedules、base scheduler、schedule rule 和 CUDA Target 的首批现代 TVM 兼容
-- [x] 将 tuner、Roller、旧 tensor/runtime adapter、权重预处理和可选算子改为按需加载
-- [x] FP16 dense kernel 改为现代 TileLang DSL 优先、旧 `tvm.tl` 暂时回退
-- [x] 修复 BitBLAS/TileLang 导入顺序，现代环境统一加载 TileLang 自带 TVM
-- [x] `import bitblas`、`import tilelang`、公共 Matmul API 在现代环境通过
-- [x] 旧 capability baseline 回归保持 16/16 PASS
+- [x] 统一现代 TileLang 0.1.11 运行路径，`bitblas` 导入时显式初始化 standalone TileLang，并由 TileLang 提供现代 TVM/FFI。
+- [x] 删除仓库内 bundled TVM submodule，清理安装脚本、MANIFEST、setup 和路径注入逻辑。
+- [x] 禁用并清理旧 TIR/TL backend、runtime wrapper、runtime-library generator、legacy tuner 和 Relax tuning pass 的 public surface。
+- [x] 建立 `tl_modern` kernel compiler adapter，`Operator` 使用 `compiled_kernel` 作为现代运行时状态。
+- [x] Matmul modern path correctness 通过：FP16、INT4、INT4 scaling、UINT4 zeros、UINT4 group。
+- [x] Quantization packing 工具与 modern QuantCompress GPU kernel 通过 standalone 测试，并与 Matmul 调用链集成验证。
+- [x] `transform_weight()` modern 路径通过 INT4 与 UINT4 group correctness 验证。
+- [x] `fast_decoding=True` smoke 通过；当前仍回退到普通 dequant 语义，真实 LOP3 fast decode 作为后续性能功能。
+- [x] `MatmulWithSplitK` modern compatibility path 通过 smoke 与 correctness；当前复用普通 Matmul scheduler，真实 split-K partial accumulation 待实现。
+- [x] `FlashAtten` modern path 通过 smoke 与 correctness，覆盖 `nnn`、`ntn`、causal/non-causal，误差阈值收紧到 `1e-2`。
+- [x] 建立 `research/modern_tilelang/check_modern_matmul_suite.py` 作为当前现代路径总验证入口。
 
 ### 当前结论
 
-现有 FP16 kernel 主体与现代 TileLang 基本源码兼容。主要迁移成本位于包初始化、TVM IR/Schedule 类型、旧 FFI、wrapper、tuner、缓存和可选算子的依赖边界，而不是矩阵乘法算法本身。
+当前 BitBLAS 主线已经可以在无仓库内 TVM 的环境中使用 standalone TileLang 执行核心 modern 路径。Matmul、dequant Matmul、QuantCompress、weight transform、SplitK compatibility 和 FlashAtten 已具备 correctness baseline。
+
+需要明确的是：SplitK 和 fast decoding 目前是 functional compatibility 或 smoke 覆盖，不代表真实 split-K 调度和 LOP3 fast decode 性能路径已经完成。
 
 ### 下一阶段
 
-- [ ] 在现代环境构造 FP16 NT、M=128、N=256、K=256 的 `MatmulConfig`
-- [ ] 打通 `Matmul → scheduler → ModernTileLangKernelCompiler → GPU` 正式调用链
-- [ ] 为 `Operator` 增加独立 `compiled_kernel` 状态与现代调用分支
-- [ ] 迁移 dequantization，再处理 Split-K、FlashAttention、tuner 与持久缓存
-- [ ] 删除 `3rdparty/tvm`、Git submodule 和全部路径注入
-- [ ] 确认 CUTLASS 等依赖由 TileLang 管理后删除剩余 `3rdparty`
+- [ ] 实现真实 Split-K modern TileLang scheduler，生成 partial accumulation 与 reduction 路径。
+- [ ] 实现 LOP3 fast decode modern path，并替换当前 fast_decoding smoke fallback。
+- [ ] 扩展 dynamic shape / dynamic M 策略，避免依赖旧 tuning API。
+- [ ] 补齐性能 benchmark：Matmul、dequant Matmul、QuantCompress、FlashAtten 与 PyTorch/cuBLAS/历史 BitBLAS 对比。
+- [ ] 清理或归档 research 历史文件中旧 TVM 环境记录，避免和当前安装路径混淆。
+- [ ] 审计 CUTLASS 依赖；确认 standalone TileLang 能完整提供所需 include 后，再决定是否删除剩余 `3rdparty/cutlass`。
 
-### 删除 `3rdparty` 的验收门槛
+### 删除 bundled TVM 的验收状态
 
-1. 现代环境直接 `import bitblas`，且 TVM 来自 TileLang wheel。
-2. 正式 FP16 Matmul vertical slice 正确通过。
-3. 核心 capability matrix 在现代栈恢复到可接受覆盖率。
-4. setup、Docker、CI、文档和 cache key 不再引用 `3rdparty`。
-5. 旧 commit 和 Docker 镜像仍可复现基线。
+1. [x] 现代环境直接 `import bitblas`，且 TVM 由 TileLang package 提供。
+2. [x] FP16 Matmul vertical slice 正确通过。
+3. [x] 核心 modern capability suite 通过。
+4. [x] setup、安装脚本、MANIFEST 和代码路径不再依赖 bundled TVM。
+5. [x] 旧 commit 和历史容器保留为基线复现入口。
 
 ## 10. 第一阶段任务清单（历史记录）
 
