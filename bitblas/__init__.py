@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
-import sys
 import os
+import sys
 
 import warnings
 import functools
@@ -9,13 +9,6 @@ import logging
 from tqdm import tqdm
 from importlib import import_module
 
-
-_DISABLED_LEGACY_EXPORTS = {
-    "fast_tune",
-    "fast_tune_with_dynamic_range",
-    "ApplyDefaultSchedule",
-    "ApplyFastTuning",
-}
 
 _LAZY_EXPORTS = {
     "apply_transform_on_input": (
@@ -46,11 +39,6 @@ _LAZY_EXPORTS = {
 
 
 def __getattr__(name):
-    if name in _DISABLED_LEGACY_EXPORTS:
-        raise NotImplementedError(
-            f"{name} is part of the legacy TVM tuning/Relax path and is disabled "
-            "during the modern TileLang migration."
-        )
     if name not in _LAZY_EXPORTS:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
@@ -132,54 +120,17 @@ def deprecated(reason):
 logger = logging.getLogger(__name__)
 
 # SETUP ENVIRONMENT VARIABLES
-CUTLASS_NOT_FOUND_MESSAGE = ("CUTLASS is not installed or found in the expected path")
-", which may lead to compilation bugs when utilize tilelang backend."
-TL_TEMPLATE_NOT_FOUND_MESSAGE = ("TileLang is not installed or found in the expected path")
-", which may lead to compilation bugs when utilize tilelang backend."
+CUTLASS_NOT_FOUND_MESSAGE = (
+    "CUTLASS is not installed or found in the expected path, which may lead to "
+    "compilation bugs when using the TileLang backend."
+)
 
-# Handle TVM_IMPORT_PYTHON_PATH to import tvm from the specified path
-TVM_IMPORT_PYTHON_PATH = os.environ.get("TVM_IMPORT_PYTHON_PATH", None)
-
-_using_external_tilelang = False
-if TVM_IMPORT_PYTHON_PATH is None:
-    try:
-        import tilelang as _tilelang  # noqa: F401
-
-        _using_external_tilelang = True
-    except ModuleNotFoundError:
-        pass
-
-if TVM_IMPORT_PYTHON_PATH is not None:
-    os.environ["PYTHONPATH"] = (TVM_IMPORT_PYTHON_PATH + ":" + os.environ.get("PYTHONPATH", ""))
-    sys.path.insert(0, TVM_IMPORT_PYTHON_PATH + "/python")
-elif not _using_external_tilelang:
-    # remove the existing tvm path in PYTHONPATH
-    def remove_tvm_path(path):
-        return "tvm" in path
-
-    # installed 3rdparty tvm
-    install_tvm_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "3rdparty", "tvm")
-    if os.path.exists(install_tvm_path) and install_tvm_path not in sys.path:
-        os.environ["PYTHONPATH"] = ":".join(
-            filter(remove_tvm_path,
-                   os.environ.get("PYTHONPATH", "").split(":")))
-        sys.path = [path for path in sys.path if not remove_tvm_path(path)]
-
-        os.environ["PYTHONPATH"] = (
-            install_tvm_path + "/python:" + os.environ.get("PYTHONPATH", ""))
-        sys.path.insert(0, install_tvm_path + "/python")
-
-    # developed 3rdparty tvm
-    develop_tvm_path = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "..", "3rdparty", "tvm")
-    if os.path.exists(develop_tvm_path) and develop_tvm_path not in sys.path:
-        os.environ["PYTHONPATH"] = ":".join(
-            filter(remove_tvm_path,
-                   os.environ.get("PYTHONPATH", "").split(":")))
-        sys.path = [path for path in sys.path if not remove_tvm_path(path)]
-        os.environ["PYTHONPATH"] = (
-            develop_tvm_path + "/python:" + os.environ.get("PYTHONPATH", ""))
-        sys.path.insert(0, develop_tvm_path + "/python")
+try:
+    import tilelang as _tilelang  # noqa: F401
+except ModuleNotFoundError as err:
+    raise ModuleNotFoundError(
+        "BitBLAS requires the standalone TileLang package in the modern runtime path."
+    ) from err
 
 if os.environ.get("TL_CUTLASS_PATH", None) is None:
     install_cutlass_path = os.path.join(

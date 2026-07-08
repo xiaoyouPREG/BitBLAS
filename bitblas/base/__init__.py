@@ -15,16 +15,3 @@ from .base_scheduler import simplify_prim_func  # noqa: F401
 from .schedule_rule import ScheduleRule  # noqa: F401
 from .arch import CUDA, CDNA, TileDevice  # noqa: F401
 from .operator_common import TransformKind, OptimizeStrategy, BackendKind  # noqa: F401
-_TUNER_EXPORTS = {
-    "fast_tune",
-    "fast_tune_with_dynamic_range",
-}
-
-def __getattr__(name):
-    if name in _TUNER_EXPORTS:
-        raise NotImplementedError(
-            f"{name} is part of the legacy TVM tuning path and is disabled "
-            "during the modern TileLang migration."
-        )
-
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -98,12 +98,11 @@ class Operator(object):
         name,
         config: OperatorConfig,
         target: Target = None,
-        backend: Literal["tir", "tl", "tl_legacy", "tl_modern"] = "tl_modern",
+        backend: Literal["tl_modern"] = "tl_modern",
     ):
-        if backend in ("tir", "tl", "tl_legacy"):
+        if backend != "tl_modern":
             raise NotImplementedError(
-                "Legacy TVM/TL backend is disabled during the modern TileLang migration. "
-                "Use backend='tl_modern'."
+                "Only backend='tl_modern' is supported during the modern TileLang migration."
             )
 
         if isinstance(target, str):
@@ -146,10 +145,6 @@ class Operator(object):
 
     def is_tir_backend(self):
         return self.backend == "tir"
-
-    def is_legacy_tilelang_backend(self):
-        """Return whether the operator uses the existing tvm.tl backend."""
-        return self.backend in ("tl", "tl_legacy")
 
     def is_modern_tilelang_backend(self):
         """Return whether the operator selects the standalone TileLang backend."""
