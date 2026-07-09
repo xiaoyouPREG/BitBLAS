@@ -127,8 +127,9 @@ class Operator(object):
         # selector must be invoked after arch is initialized
         self.ir_module: Optional[IRModule] = (
             self._select_implementation() if self.is_tir_backend() else None)
+        selected_scheduler = self._select_scheduler() if self.is_tilelang_backend() else None
         self.scheduler: Optional[BaseScheduler] = (
-            self._select_scheduler().with_arch(self.arch) if self.is_tilelang_backend() else None)
+            selected_scheduler.with_arch(self.arch) if selected_scheduler is not None else None)
 
         self.pass_context: Optional[Dict] = None
 
