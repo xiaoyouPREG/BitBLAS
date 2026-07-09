@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import torch
 
 
+
 @dataclass(frozen=True)
 class LadderPermutateConfig:
     M: int
@@ -37,12 +38,22 @@ class LadderPermutate(Operator):
         super().__init__(name, config, target)
 
         target = self.target
-        if target.kind.name == "cuda" or target.kind.name == "hip":
-            self.scheduled_ir_module = self.apply_default_schedule(self.ir_module, target)
-            if enable_tuning:
-                self.hardware_aware_finetune()
-        if not from_database:
-            self._build_runtime_module(target)
+        if not self.is_modern_tilelang_backend():
+            raise NotImplementedError("LadderPermutate only supports backend='tl_modern'")
+        if enable_tuning:
+            raise NotImplementedError("LadderPermutate tuning is disabled in tl_modern")
+        from .modern_tilelang import build_ladder_permutate_kernel
+
+        self.ir_module = None
+        self.scheduled_ir_module = None
+        self.compiled_kernel = build_ladder_permutate_kernel(
+            datatype=self.datatype,
+            storage_dtype=self.storage_dtype,
+            dequantize_bits=self.dequantize_bits,
+            propagate_kind=self.propagate_kind,
+            transpose_matrix=self.transpose_matrix,
+            transform_kind=int(self.transform_kind),
+        )
 
     # select implementation based on the Operator config
     def _select_implementation(self):
@@ -58,22 +69,24 @@ class LadderPermutate(Operator):
             target_instruction=self.target_instruction,
         )
 
+    def _select_scheduler(self):
+        return None
+
     def forward(self, inp, out=None):
-        if out is None:
-            out_shape, out_dtype = self.retrieve_output_shape()
-            out = torch.zeros(out_shape, dtype=out_dtype).to(inp.device)
-        self.torch_func(inp, out)
-        return out
+        if out is not None:
+            raise NotImplementedError("tl_modern LadderPermutate currently returns a new output tensor")
+        if self.compiled_kernel is None:
+            raise RuntimeError("tl_modern LadderPermutate kernel has not been compiled")
+        from .modern_tilelang import _tl_dtype
+
+        return self.compiled_kernel(inp, dtype=_tl_dtype(self.storage_dtype))
 
     def retrieve_output_shape(self):
-        """
-        Retrieve the output shape of the operator
-        """
-        func = self.prim_func
-        param = func.params[-1]
-        assert param in func.buffer_map, f"param {param} not in buffer_map"
-        arg = func.buffer_map[param]
-        return [int(i) for i in arg.shape], getattr(torch, arg.dtype)
+        """Retrieve the output shape of the operator."""
+        from .modern_tilelang import retrieve_output_shape
+
+        shape, dtype = retrieve_output_shape(self.config)
+        return shape, getattr(torch, dtype)
 
     @property
     def M(self):

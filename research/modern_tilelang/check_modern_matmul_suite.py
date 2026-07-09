@@ -50,6 +50,7 @@ CHECKS = [
     "check_modern_lop3_decode.py",
     "check_modern_lop3_ptx_probe.py",
     "check_modern_matmul_fast_decoding.py",
+    "check_modern_weight_transform_fast_decoding.py",
     "check_modern_gemv_dequant_fast_decoding_smoke.py",
     "check_modern_matmul_splitk_smoke.py",
     "check_modern_matmul_splitk.py",

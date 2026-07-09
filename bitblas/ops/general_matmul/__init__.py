@@ -478,7 +478,6 @@ class Matmul(Operator):
 
     def _assign_ladder_permutate_b(self, target: Target, enable_tuning: bool):
         # unused variables
-        del target
         del enable_tuning
 
         if self.propagate_b:
@@ -494,7 +493,7 @@ class Matmul(Operator):
                 M=self.N,
                 N=self.K,
                 datatype=datatype,
-                dequantize_bits=-1,
+                dequantize_bits=self.bit if self.bit in [1, 2, 4] else -1,
                 storage_dtype=self.storage_dtype,
                 propagate_kind="B",
                 transpose_matrix=self.layout == "nt",
@@ -502,7 +501,7 @@ class Matmul(Operator):
             )
             return LadderPermutate(
                 config=ladder_permutate_config,
-                target=tvm.target.Target("llvm"),
+                target=target,
             )
         return None
 
@@ -712,6 +711,9 @@ class Matmul(Operator):
                 weight = quant_compress_uint4(weight.to(torch.uint8))
             else:
                 weight = quant_compress_int4_as_uint4_minus_8(weight.to(torch.int8)).to(torch.int8)
+
+            if self.weight_transform is not None:
+                weight = self.weight_transform(weight).contiguous()
 
             result = [weight]
             if scale is not None:
