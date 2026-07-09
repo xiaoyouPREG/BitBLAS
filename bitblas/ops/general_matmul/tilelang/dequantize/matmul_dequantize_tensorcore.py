@@ -644,11 +644,9 @@ class MatmulDequantizeBlockScheduler(MatmulDequantizeBaseScheduler):
         import_source: Optional[str] = None
         func_name: str = ""
         if fast_decoding is True:
-            # Lazy import to decrease the startup time
-            # as intrin registry may take a while to load
-            from bitblas.gpu.intrin.lop3 import get_lop3_intrin_group
+            from .modern_lop3_decode import get_modern_lop3_intrin_group
 
-            lop3_intrin_info = get_lop3_intrin_group(
+            lop3_intrin_info = get_modern_lop3_intrin_group(
                 out_dtype=in_dtype,
                 source_format=source_format,
                 source_bit=num_bits,
@@ -661,7 +659,6 @@ class MatmulDequantizeBlockScheduler(MatmulDequantizeBaseScheduler):
             func_name = lop3_intrin_info["func_name"]
             assert import_source is not None, "lop3_intrin_info is not found"
             assert func_name is not None, "lop3_intrin_info is not found"
-            import_source = self.common_header + import_source
 
         cache_write_required = self.check_require_cache()
 
