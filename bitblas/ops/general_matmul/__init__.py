@@ -362,6 +362,16 @@ class Matmul(Operator):
         self.source_format = source_format
         self.bit = bit
 
+        if (
+            backend == "tl_modern"
+            and config.layout == "nn"
+            and not is_native_compute(config.A_dtype, config.W_dtype)
+        ):
+            raise NotImplementedError(
+                "tl_modern dequant Matmul does not support layout='nn' yet; "
+                "use layout='nt'."
+            )
+
         # This is a hack to support the int4 and uint4
         # legalize the backend (hacky implementation)
         # TODO(lei): In future release we should remove
@@ -387,6 +397,22 @@ class Matmul(Operator):
                  from_database: bool = False,
                  source_format: str = "uint",
                  enable_tuning: bool = True):
+
+        if self.is_modern_tilelang_backend() and enable_tuning:
+            raise NotImplementedError(
+                "tl_modern Matmul does not support enable_tuning=True yet; "
+                "use enable_tuning=False."
+            )
+
+        if (
+            self.is_modern_tilelang_backend()
+            and self.layout == "nn"
+            and not is_native_compute(self.A_dtype, self.W_dtype)
+        ):
+            raise NotImplementedError(
+                "tl_modern dequant Matmul does not support layout='nn' yet; "
+                "use layout='nt'."
+            )
 
         if isinstance(self.M, Tuple):
             self.dynamic_range = {"m": self.M}
@@ -456,6 +482,12 @@ class Matmul(Operator):
     def _assign_ladder_permutate_a(self, target: Target, enable_tuning: bool):
         ladder_permutate_a = None
         if self.propagate_a:
+            if self.is_modern_tilelang_backend():
+                raise NotImplementedError(
+                    "tl_modern Matmul does not support propagate_a yet; "
+                    "use propagate_a=TransformKind.NonTransform."
+                )
+
             from ..ladder_permutate import LadderPermutate, LadderPermutateConfig
 
             # for general purpose, we use propagate_a to control the ladder permutation.

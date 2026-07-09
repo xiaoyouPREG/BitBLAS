@@ -47,14 +47,23 @@ class MatmulScheduler(MatmulBaseParams):
     matmul_int4_weight_propagation_scheduler: Optional[MatmulINT4WeightPropagationScheduler] = None
 
     def __init__(self, **kwargs):
-        self.gemv_scheduler = GemvFineGrainSIMTScheduler(**kwargs)
-        self.matmul_simt_scheduler = MatmulFineGrainSIMTScheduler(**kwargs)
+        trans_B = kwargs.get("trans_B", True)
         self.matmul_block_scheduler = MatmulBlockScheduler(**kwargs)
-        self.matmul_fine_grain_scheduler = MatmulFineGrainScheduler(**kwargs)
-        self.matmul_weight_propagation_scheduler = MatmulWeightPropagationScheduler(**kwargs)
-        self.matmul_int4_fine_grain_scheduler = MatmulINT4FineGrainScheduler(**kwargs)
-        self.matmul_int4_weight_propagation_scheduler = MatmulINT4WeightPropagationScheduler(
-            **kwargs)
+        if trans_B:
+            self.gemv_scheduler = GemvFineGrainSIMTScheduler(**kwargs)
+            self.matmul_simt_scheduler = MatmulFineGrainSIMTScheduler(**kwargs)
+            self.matmul_fine_grain_scheduler = MatmulFineGrainScheduler(**kwargs)
+            self.matmul_weight_propagation_scheduler = MatmulWeightPropagationScheduler(**kwargs)
+            self.matmul_int4_fine_grain_scheduler = MatmulINT4FineGrainScheduler(**kwargs)
+            self.matmul_int4_weight_propagation_scheduler = MatmulINT4WeightPropagationScheduler(
+                **kwargs)
+        else:
+            self.gemv_scheduler = None
+            self.matmul_simt_scheduler = None
+            self.matmul_fine_grain_scheduler = None
+            self.matmul_weight_propagation_scheduler = None
+            self.matmul_int4_fine_grain_scheduler = None
+            self.matmul_int4_weight_propagation_scheduler = None
         super().__init__(**kwargs)
 
     def dispatch_ampere_scheduler(self, arch: TileDevice) -> BaseScheduler:
@@ -76,6 +85,10 @@ class MatmulScheduler(MatmulBaseParams):
                     return self.matmul_int4_weight_propagation_scheduler if in_dtype == "int4" else self.matmul_weight_propagation_scheduler
                 return self.matmul_int4_fine_grain_scheduler if in_dtype == "int4" else self.matmul_fine_grain_scheduler
             else:
+                if self.matmul_simt_scheduler is None:
+                    raise NotImplementedError(
+                        "tl_modern dense Matmul layout='nn' does not support SIMT fallback yet"
+                    )
                 return self.matmul_simt_scheduler
         else:
             minimal_tensorcore_threshold: List[int, int,
@@ -88,6 +101,10 @@ class MatmulScheduler(MatmulBaseParams):
                 if weight_transform_kind != TransformKind.NonTransform:
                     raise ValueError(
                         "Weight propagation is not supported for non-TensorCore architectures")
+                if self.gemv_scheduler is None:
+                    raise NotImplementedError(
+                        "tl_modern dense Matmul layout='nn' does not support GEMV fallback yet"
+                    )
                 return self.gemv_scheduler
             elif is_tensorcore_supported_precision(in_dtype, accum_dtype, arch):
                 if self.weight_transform_kind != TransformKind.NonTransform:
@@ -96,6 +113,10 @@ class MatmulScheduler(MatmulBaseParams):
                 else:
                     return self.matmul_int4_fine_grain_scheduler if in_dtype == "int4" else self.matmul_block_scheduler
             else:
+                if self.matmul_simt_scheduler is None:
+                    raise NotImplementedError(
+                        "tl_modern dense Matmul layout='nn' does not support SIMT fallback yet"
+                    )
                 return self.matmul_simt_scheduler
 
     def dispatch_volta_scheduler(self, arch: TileDevice) -> BaseScheduler:
@@ -149,6 +170,8 @@ class MatmulScheduler(MatmulBaseParams):
                 self.matmul_int4_fine_grain_scheduler,
                 self.matmul_int4_weight_propagation_scheduler,
         ]:
+            if scheduler is None:
+                continue
             try:
                 scheduler_hint_type = scheduler.get_hint_type()
                 if scheduler_hint_type == hint.hint_type:
@@ -219,7 +242,8 @@ class MatmulScheduler(MatmulBaseParams):
                 self.matmul_int4_fine_grain_scheduler,
                 self.matmul_int4_weight_propagation_scheduler,
         ]:
-            scheduler.set_dynamic_range(dynamic_range)
+            if scheduler is not None:
+                scheduler.set_dynamic_range(dynamic_range)
         return self
 
     def with_arch(self, arch):
@@ -233,7 +257,8 @@ class MatmulScheduler(MatmulBaseParams):
                 self.matmul_int4_fine_grain_scheduler,
                 self.matmul_int4_weight_propagation_scheduler,
         ]:
-            scheduler.with_arch(arch)
+            if scheduler is not None:
+                scheduler.with_arch(arch)
         return self
 
     @property
@@ -242,10 +267,14 @@ class MatmulScheduler(MatmulBaseParams):
         return ((not isinstance(M, int)) or (not isinstance(N, int)) or (not isinstance(K, int)))
 
     def __post_init__(self):
-        # Validate the matrix transpose settings
+        # Validate the matrix transpose settings. Native fp16 layout=nn uses
+        # trans_B=False and is dispatched through MatmulBlockScheduler.
         assert self.trans_A is False, "Currently only support Matrix A not transposed"
-        assert self.trans_B is True, "Currently only support Matrix B transposed"
         assert self.input_transform_kind == TransformKind.NonTransform, "Currently only support NonTransform for input"
+        if self.trans_B is False and self.weight_transform_kind != TransformKind.NonTransform:
+            raise NotImplementedError(
+                "tl_modern dense Matmul layout='nn' does not support weight propagation yet"
+            )
 
         return
 

@@ -1,0 +1,162 @@
+import traceback
+
+import torch
+import tilelang
+import bitblas
+from bitblas.base.operator_common import TransformKind
+from bitblas.quantization import pack_uint4, unpack_int4_minus_8
+from bitblas.quantization.packing import pack_uint_weight, unpack_uint_weight
+
+
+def _assert_close(name: str, actual: torch.Tensor, expected: torch.Tensor, tolerance: float) -> None:
+    torch.cuda.synchronize()
+    max_abs_error = (actual - expected).abs().max().item()
+    mean_abs_error = (actual - expected).abs().mean().item()
+    print(
+        f"PASS_CHECK {name} "
+        f"max_abs_error={max_abs_error} mean_abs_error={mean_abs_error}"
+    )
+    if max_abs_error > tolerance:
+        raise AssertionError(
+            f"{name}: max_abs_error={max_abs_error} exceeds tolerance={tolerance}"
+        )
+
+
+def run_fp16_bias_case(M: int, N: int, K: int, tolerance: float = 1.0) -> None:
+    name = f"fp16_bias M={M} N={N} K={K}"
+    cfg = bitblas.MatmulConfig(
+        M=M,
+        N=N,
+        K=K,
+        A_dtype="float16",
+        W_dtype="float16",
+        out_dtype="float16",
+        accum_dtype="float32",
+        layout="nt",
+        with_bias=True,
+        propagate_a=TransformKind.NonTransform,
+        propagate_b=TransformKind.NonTransform,
+        fast_decoding=False,
+    )
+    op = bitblas.Matmul(config=cfg, target="cuda", backend="tl_modern", enable_tuning=False)
+
+    A = torch.randn((M, K), device="cuda", dtype=torch.float16)
+    W = torch.randn((N, K), device="cuda", dtype=torch.float16)
+    bias = torch.randn((N,), device="cuda", dtype=torch.float16)
+
+    C = op(A, W, bias=bias)
+    ref = (torch.matmul(A.float(), W.float().T) + bias.float()).to(torch.float16)
+    _assert_close(name, C, ref, tolerance)
+
+
+def run_int4_bias_case(M: int, N: int, K: int, tolerance: float = 1.0) -> None:
+    name = f"int4_bias M={M} N={N} K={K}"
+    cfg = bitblas.MatmulConfig(
+        M=M,
+        N=N,
+        K=K,
+        A_dtype="float16",
+        W_dtype="int4",
+        out_dtype="float16",
+        accum_dtype="float32",
+        storage_dtype="int8",
+        layout="nt",
+        with_bias=True,
+        group_size=-1,
+        with_scaling=False,
+        with_zeros=False,
+        propagate_a=TransformKind.NonTransform,
+        propagate_b=TransformKind.NonTransform,
+        fast_decoding=False,
+    )
+    op = bitblas.Matmul(config=cfg, target="cuda", backend="tl_modern", enable_tuning=False)
+
+    A = torch.randn((M, K), device="cuda", dtype=torch.float16)
+    W_u4 = torch.randint(0, 16, (N, K), device="cuda", dtype=torch.int8)
+    W_packed = pack_uint4(W_u4, storage_dtype=torch.int8)
+    bias = torch.randn((N,), device="cuda", dtype=torch.float16)
+
+    C = op(A, W_packed, bias=bias)
+    W_dequant = unpack_int4_minus_8(W_packed)
+    ref = (torch.matmul(A.float(), W_dequant.float().T) + bias.float()).to(torch.float16)
+    _assert_close(name, C, ref, tolerance)
+
+
+def run_uint4_group_bias_case(
+    M: int,
+    N: int,
+    K: int,
+    group_size: int = 128,
+    tolerance: float = 1.0,
+) -> None:
+    name = f"uint4_group_bias M={M} N={N} K={K} group_size={group_size}"
+    cfg = bitblas.MatmulConfig(
+        M=M,
+        N=N,
+        K=K,
+        A_dtype="float16",
+        W_dtype="uint4",
+        out_dtype="float16",
+        accum_dtype="float32",
+        storage_dtype="uint8",
+        layout="nt",
+        with_bias=True,
+        group_size=group_size,
+        with_scaling=True,
+        with_zeros=True,
+        zeros_mode="original",
+        propagate_a=TransformKind.NonTransform,
+        propagate_b=TransformKind.NonTransform,
+        fast_decoding=False,
+    )
+    op = bitblas.Matmul(config=cfg, target="cuda", backend="tl_modern", enable_tuning=False)
+
+    A = torch.randn((M, K), device="cuda", dtype=torch.float16)
+    W_u4 = torch.randint(0, 16, (N, K), device="cuda", dtype=torch.uint8)
+    W_packed = pack_uint_weight(W_u4, bits=4)
+    num_groups = K // group_size
+    scale = torch.rand((N, num_groups), device="cuda", dtype=torch.float16) * 2
+    zeros = torch.randint(0, 16, (N, num_groups), device="cuda", dtype=torch.float16)
+    bias = torch.randn((N,), device="cuda", dtype=torch.float16)
+
+    C = op(A, W_packed, scale=scale, zeros=zeros, bias=bias)
+
+    group_ids = torch.arange(K, device="cuda") // group_size
+    scale_full = scale[:, group_ids]
+    zeros_full = zeros[:, group_ids]
+    W_dequant = (unpack_uint_weight(W_packed, bits=4) - zeros_full) * scale_full
+    ref = (torch.matmul(A.float(), W_dequant.float().T) + bias.float()).to(torch.float16)
+    _assert_close(name, C, ref, tolerance)
+
+
+def main() -> None:
+    torch.manual_seed(0)
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is required for modern matmul bias test")
+
+    print("BitBLAS:", bitblas.__version__)
+    print("TileLang:", tilelang.__version__)
+    print("backend: tl_modern")
+    print("case: with_bias=True correctness")
+
+    cases = [
+        (128, 256, 256),
+        (64, 64, 128),
+        (256, 128, 256),
+    ]
+
+    for M, N, K in cases:
+        run_fp16_bias_case(M, N, K)
+        run_int4_bias_case(M, N, K)
+        run_uint4_group_bias_case(M, N, K, group_size=128)
+
+    print("RESULT: PASS")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except BaseException:
+        print("RESULT: FAILURE")
+        traceback.print_exc()
+        raise
