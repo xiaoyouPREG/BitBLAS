@@ -51,6 +51,7 @@ CHECKS = [
     "check_modern_matmul_output_param.py",
     "check_modern_matmul_argument_errors.py",
     "check_modern_matmul_argument_validation.py",
+    "check_modern_batch_matmul_smoke.py",
     "check_modern_quant_compress.py",
     "check_modern_quant_compress_matmul.py",
     "check_modern_transform_weight.py",
