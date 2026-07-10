@@ -847,6 +847,10 @@ class Matmul(Operator):
 
             if kernel_params is not None and len(kernel_params) > 1:
                 _validate_tensor_against_kernel_param("W", W, kernel_params[1])
+            if self.with_scaling and scale is None:
+                raise ValueError("scale is required when MatmulConfig.with_scaling=True")
+            if self.with_zeros and zeros is None:
+                raise ValueError("zeros is required when MatmulConfig.with_zeros=True")
             if scale is not None and kernel_params is not None and len(kernel_params) > 3:
                 _validate_tensor_against_kernel_param("scale", scale, kernel_params[3])
             if zeros is not None and kernel_params is not None and len(kernel_params) > 5:
