@@ -805,33 +805,52 @@ class Matmul(Operator):
 
     def forward(self, A, W, scale=None, zeros=None, bias=None, output=None) -> Any:
 
-        def _make_dummy_from_kernel_param(param, device):
-            shape = tuple(int(x) for x in param.shape)
+        def _torch_dtype_from_kernel_param(param):
             dtype_name = str(param.dtype)
 
             if dtype_name == "float16":
-                dtype = torch.float16
-            elif dtype_name == "float32":
-                dtype = torch.float32
-            elif dtype_name == "int8":
-                dtype = torch.int8
-            elif dtype_name == "uint8":
-                dtype = torch.uint8
-            else:
-                raise TypeError(f"Unsupported dummy param dtype: {dtype_name}")
+                return torch.float16
+            if dtype_name == "float32":
+                return torch.float32
+            if dtype_name == "int8":
+                return torch.int8
+            if dtype_name == "uint8":
+                return torch.uint8
+            raise TypeError(f"Unsupported dummy param dtype: {dtype_name}")
 
+        def _make_dummy_from_kernel_param(param, device):
+            shape = tuple(int(x) for x in param.shape)
+            dtype = _torch_dtype_from_kernel_param(param)
             return torch.empty(shape, dtype=dtype, device=device)
+
+        def _validate_tensor_against_kernel_param(name, tensor, param):
+            expected_shape = tuple(int(x) for x in param.shape)
+            expected_dtype = _torch_dtype_from_kernel_param(param)
+
+            if tuple(tensor.shape) != expected_shape:
+                raise ValueError(f"Expected {name} shape {expected_shape}, got {tuple(tensor.shape)}")
+            if tensor.dtype != expected_dtype:
+                raise TypeError(f"Expected {name} dtype {expected_dtype}, got {tensor.dtype}")
 
 
         if self.is_modern_tilelang_backend():
             if self.compiled_kernel is None:
                 raise RuntimeError("tl_modern kernel has not been compiled.")
 
+            kernel_params = getattr(self.compiled_kernel._kernel, "params", None)
+
             expected_output_shape = tuple(A.shape[:-2]) + (self.M, self.N) if A.ndim > 2 else (self.M, self.N)
             if output is not None and tuple(output.shape) != expected_output_shape:
                 raise ValueError(
                     f"Expected output shape {expected_output_shape}, got {tuple(output.shape)}"
                 )
+
+            if kernel_params is not None and len(kernel_params) > 1:
+                _validate_tensor_against_kernel_param("W", W, kernel_params[1])
+            if scale is not None and kernel_params is not None and len(kernel_params) > 3:
+                _validate_tensor_against_kernel_param("scale", scale, kernel_params[3])
+            if zeros is not None and kernel_params is not None and len(kernel_params) > 5:
+                _validate_tensor_against_kernel_param("zeros", zeros, kernel_params[5])
 
             if A.ndim > 2:
                 if A.shape[-1] != self.K or A.shape[-2] != self.M:
@@ -865,9 +884,7 @@ class Matmul(Operator):
             args.append(self.transform_input(A))
             args.append(W)
 
-            kernel_params = None
             if self.bit in [1, 2, 4]:
-                kernel_params = getattr(self.compiled_kernel._kernel, "params", None)
                 if kernel_params is None or len(kernel_params) < 8:
                     raise RuntimeError("tl_modern int dequant kernel expects parameter metadata")
 
