@@ -102,6 +102,8 @@ class FlashAtten(Operator):
                 in self.BITBLAS_TRICK_DTYPE_MAP), f"Unsupported input dtype {config.K_dtype}"
         assert (config.V_dtype
                 in self.BITBLAS_TRICK_DTYPE_MAP), f"Unsupported input dtype {config.V_dtype}"
+        if config.layout not in ["nnn", "ntn"]:
+            raise ValueError(f"Unsupported layout: {config.layout}")
         if backend != "tl_modern":
             raise NotImplementedError("FlashAtten only supports backend='tl_modern' in the modern TileLang path")
 
@@ -159,9 +161,40 @@ class FlashAtten(Operator):
             raise ValueError("Currently only support native compute for scheduler")
 
     def forward(self, Q, K, V, output=None) -> Any:
+
+        def _torch_dtype(dtype: str):
+            if dtype == "float16":
+                return torch.float16
+            if dtype == "float32":
+                return torch.float32
+            if dtype == "int8":
+                return torch.int8
+            if dtype == "int4":
+                return torch.int8
+            raise TypeError(f"Unsupported FlashAtten dtype: {dtype}")
+
+        def _validate_tensor(name: str, tensor, expected_shape, expected_dtype):
+            if tuple(tensor.shape) != expected_shape:
+                raise ValueError(f"Expected {name} shape {expected_shape}, got {tuple(tensor.shape)}")
+            if tensor.dtype != expected_dtype:
+                raise TypeError(f"Expected {name} dtype {expected_dtype}, got {tensor.dtype}")
+
         if self.is_modern_tilelang_backend():
             if self.compiled_kernel is None:
                 raise RuntimeError("tl_modern FlashAtten kernel has not been compiled.")
+
+            q_shape = (self.batch, self.seq_len, self.heads, self.dim)
+            k_shape = ((self.batch, self.dim, self.heads, self.seq_len)
+                       if self.layout == "ntn" else q_shape)
+            v_shape = q_shape
+            output_shape = q_shape
+
+            _validate_tensor("Q", Q, q_shape, _torch_dtype(self.Q_dtype))
+            _validate_tensor("K", K, k_shape, _torch_dtype(self.K_dtype))
+            _validate_tensor("V", V, v_shape, _torch_dtype(self.V_dtype))
+            if output is not None:
+                _validate_tensor("output", output, output_shape, _torch_dtype(self.Out_dtype))
+
             result = self.compiled_kernel(Q, K, V)
             if output is not None:
                 output.copy_(result)

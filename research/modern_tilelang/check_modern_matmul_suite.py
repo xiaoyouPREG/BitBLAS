@@ -67,6 +67,7 @@ CHECKS = [
     "check_modern_matmul_splitk.py",
     "check_modern_flashatten_smoke.py",
     "check_modern_flashatten.py",
+    "check_modern_flashatten_argument_errors.py",
     "check_modern_matmul_fast_decoding_smoke.py",
 ]
 
