@@ -827,6 +827,40 @@ class Matmul(Operator):
             if self.compiled_kernel is None:
                 raise RuntimeError("tl_modern kernel has not been compiled.")
 
+            expected_output_shape = tuple(A.shape[:-2]) + (self.M, self.N) if A.ndim > 2 else (self.M, self.N)
+            if output is not None and tuple(output.shape) != expected_output_shape:
+                raise ValueError(
+                    f"Expected output shape {expected_output_shape}, got {tuple(output.shape)}"
+                )
+
+            if A.ndim > 2:
+                if A.shape[-1] != self.K or A.shape[-2] != self.M:
+                    raise ValueError(
+                        f"Expected higher-rank A shape (..., {self.M}, {self.K}), "
+                        f"got {tuple(A.shape)}"
+                    )
+
+                leading_shape = A.shape[:-2]
+                flat_A = A.contiguous().reshape(-1, self.M, self.K)
+                flat_outputs = [
+                    self.forward(
+                        flat_A[i],
+                        W,
+                        scale=scale,
+                        zeros=zeros,
+                        bias=bias,
+                        output=None,
+                    )
+                    for i in range(flat_A.shape[0])
+                ]
+                result = torch.stack(flat_outputs, dim=0).reshape(*leading_shape, self.M, self.N)
+
+                if output is not None:
+                    output.copy_(result)
+                    return output
+
+                return result
+
             args = []
             args.append(self.transform_input(A))
             args.append(W)
